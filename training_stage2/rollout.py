@@ -150,41 +150,49 @@ class Runner:
         by_group = collections.defaultdict(list)
         for i, sid in enumerate(sids):
             by_group[self.ctrl[sid]].append(i)
-        sel_t = {}
+        rec_idx = [i for i, sid in enumerate(sids) if self.record[sid]]
+        ref_card_lp = None
+        ref_out = None
+        # Run u280 once for both the recorded streams and its opponent seats.
+        # Streams are disjoint. Each retains a separate LSTM row.
+        if self.ref is not None and rec_idx:
+            orig_idx = by_group.get("orig", []) if self.groups.get("orig") is self.ref else []
+            ref_idx = rec_idx + orig_idx
+            it = torch.as_tensor(ref_idx, device=self.device)
+            st = torch.as_tensor(sids[ref_idx], device=self.device)
+            o = {k: v[it] for k, v in o_all.items()}
+            ref_out, rlp, rv, h2, c2 = PM.act_forward_grouped(
+                self.ref.net, o, self.ref.h[st], self.ref.c[st], width[ref_idx])
+            self.ref.h[st], self.ref.c[st] = h2, c2
+            ref_card_lp = torch.zeros_like(card_lp_all)
+            ref_card_lp[it] = rlp
         for gname, idx in by_group.items():
             g = self.groups[gname]
             it = torch.as_tensor(idx, device=self.device)
-            st = torch.as_tensor(sids[idx], device=self.device)
-            o = o_all if len(idx) == n else {k: v[it] for k, v in o_all.items()}
-            h_in[it], c_in[it] = g.h[st], g.c[st]
-            out, lp, v, h2, c2 = PM.act_forward_grouped(g.net, o, g.h[st], g.c[st], width[idx])
-            g.h[st], g.c[st] = h2, c2
+            if g is self.ref and ref_out is not None:
+                offset = len(rec_idx)
+                out = {k: ref_out[k][offset:] for k in ("h", "f16", "skip", "hand")}
+                lp, v = rlp[offset:], rv[offset:]
+            else:
+                st = torch.as_tensor(sids[idx], device=self.device)
+                o = o_all if len(idx) == n else {k: v[it] for k, v in o_all.items()}
+                h_in[it], c_in[it] = g.h[st], g.c[st]
+                out, lp, v, h2, c2 = PM.act_forward_grouped(g.net, o, g.h[st], g.c[st], width[idx])
+                g.h[st], g.c[st] = h2, c2
             sc = sample_rows(lp) if g.rule == "sample" else live_rule_card(lp, native=g.rule == "live")
             sel[it] = sc
             lp_sel[it] = lp.gather(1, sc[:, None])[:, 0]
             value[it] = v
             card_lp_all[it] = lp
-            outs[gname] = (out, it, o)
-            sel_t[gname] = sc
-        rec_idx = [i for i, sid in enumerate(sids) if self.record[sid]]
-        ref_card_lp = None
-        ref_out = None
-        if self.ref is not None and rec_idx:
-            it = torch.as_tensor(rec_idx, device=self.device)
-            st = torch.as_tensor(sids[rec_idx], device=self.device)
-            o = o_all if len(rec_idx) == n else {k: v[it] for k, v in o_all.items()}
-            ref_out, rlp, _, h2, c2 = PM.act_forward_grouped(self.ref.net, o, self.ref.h[st], self.ref.c[st], width[rec_idx])
-            self.ref.h[st], self.ref.c[st] = h2, c2
-            ref_card_lp = torch.zeros_like(card_lp_all)
-            ref_card_lp[it] = rlp
+            outs[gname] = (out, idx)
         # tiles for hand plays
         sel_np = sel.cpu().numpy()
         cell = np.full(n, -1, np.int64)
         cell_lp = np.zeros(n, np.float32)
         place_legal = {}
         ref_place_lp = {}
-        for gname, (out, it, o) in outs.items():
-            idx = it.cpu().numpy()
+        for gname, (out, indices) in outs.items():
+            idx = np.asarray(indices)
             play = [j for j, i in enumerate(idx) if 1 <= sel_np[i] <= 4]
             if not play:
                 continue

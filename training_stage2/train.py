@@ -41,10 +41,10 @@ if not args.name.replace("_", "").replace("-", "").isalnum():
     sys.exit("invalid run name")
 if args.profile_only and (args.max_updates or args.start_update or args.start_step):
     sys.exit("profiling requires zero updates")
-if (not args.profile_only and not 1 <= args.max_updates <= 5) or args.init_model:
-    sys.exit("Milestone 1 is restricted to 1-5 updates from u280")
+if not args.profile_only and args.max_updates <= 0 and args.max_hours <= 0:
+    sys.exit("specify a positive --max-updates or --max-hours")
 RUN = os.path.join(BASE["paths"]["runs"], args.name)
-if os.path.exists(RUN):
+if os.path.exists(os.path.join(RUN, "config.json")) or os.path.exists(os.path.join(RUN, "models")):
     sys.exit(f"run folder exists, refusing to overwrite: {RUN}")
 SHM = f"/dev/shm/planc_{args.name}"
 if os.path.exists(SHM):
@@ -135,7 +135,8 @@ def main():
     say(f"run {args.name}: original {os.path.basename(orig)} sha {base_sha[:12]} step {base_step}; "
         f"{CFG['actor']['n_actors']} actors x {CFG['actor']['battles']} battles")
     env = dict(os.environ, CUDA_VISIBLE_DEVICES="0", OMP_NUM_THREADS="1",
-               MKL_NUM_THREADS="1", PLANC_POLITE="1", PYTHONUNBUFFERED="1")
+               MKL_NUM_THREADS="1", PLANC_PASS_COST=str(CFG["actor"].get("pass_cost", 100000)),
+               PLANC_POLITE="1", PYTHONUNBUFFERED="1")
     actors = []
     for k in range(int(CFG["actor"]["n_actors"])):
         lf = open(os.path.join(RUN, "logs", f"actor_{k}.log"), "a")
@@ -250,7 +251,12 @@ def main():
                 for key, value in net.state_dict().items():
                     if not torch.equal(value, ema[key]):
                         raise RuntimeError(f"frozen parameter changed: {key}")
+                logs.update(t_wait=t_wait, t_train=time.time()-t0, elapsed=time.time()-t_start,
+                            episodes=len(episodes), faults=sum(bool(e["fault"]) for e in episodes),
+                            refused=sum(e["refused"] for e in episodes))
                 say("frozen profile complete", json.dumps(logs))
+                with open(os.path.join(RUN, "profile.json"), "w") as f:
+                    json.dump(logs, f, indent=2)
                 stop_reason = "frozen profile, zero optimizer steps (normal end)"
                 break
             t_train = time.time() - t0
@@ -351,6 +357,11 @@ def main():
         if learner.update > 0 and not os.path.exists(path):
             PM.save_model(path, net.state_dict(), base_cfg, base_step + learner.step, learner.update, base_sha,
                           note=f"run {args.name}, final, update {learner.update}")
+        ema_path = os.path.join(RUN, "ema", f"ema_u{learner.update:05d}_final.pt")
+        if learner.update > 0 and not os.path.exists(ema_path):
+            os.makedirs(os.path.join(RUN, "ema"), exist_ok=True)
+            PM.save_model(ema_path, ema, base_cfg, base_step + learner.step, learner.update, base_sha,
+                          note=f"run {args.name}, final EMA, update {learner.update}")
         with open(os.path.join(RUN, "STOPPED.txt"), "w") as f:
             f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {stop_reason}\n")
         say("STOP:", stop_reason)

@@ -1,0 +1,74 @@
+{
+  "_about": "Pilot v1, original u280 initialization and KL reference. See runtime.py for path overrides.",
+  "seed": 700000,
+  "level": 16,
+  "actor_device": "cuda:0",
+  "actor_gpu": 0,
+  "paths": {
+    "runs": "/mnt/e/cr_train_runs",
+    "deck_pool_rel": "data/deck_pool_stage2_v1.json",
+    "version": "17.456.261213"
+  },
+  "actor": {
+    "n_actors": 3,
+    "battles": 44,
+    "segment_steps": 256,
+    "max_pending": 5,
+    "one_snapshot": true,
+    "hold_matches": 32,
+    "pass_cost": 500000
+  },
+  "ppo": {
+    "batch_steps": 49152,
+    "seq_len": 128,
+    "epochs": 1,
+    "minibatches": 4,
+    "micro_rows": 512,
+    "micro_unit_budget": 1310720,
+    "lr": 1e-05,
+    "lr_floor": 1.0,
+    "lr_decay_steps": 200000000,
+    "clip": 0.2,
+    "vf_coef": 0.5,
+    "ent_card": 0.005,
+    "ent_place": 0.002,
+    "kl_ref": 0.02,
+    "grad_clip": 0.5,
+    "gamma": 0.9995,
+    "gae_lambda": 0.97,
+    "policy_lambda": 0.95,
+    "critic_warmup_steps": 0,
+    "critic_warmup_lr": 1e-05,
+    "self_opp_weight": 0.5,
+    "amp": "fp16"
+  },
+  "league": {
+    "opponents": {
+      "self": 0.75,
+      "hist": 0.25
+    },
+    "snapshot_every_steps": 2000000,
+    "max_snapshots": 12,
+    "deck_pfsp": 0.35,
+    "stat_decay": 0.995,
+    "equal_decks": false,
+    "deck_rotation": false
+  },
+  "save_every_updates": 20,
+  "stop": {
+    "approx_kl": 0.01,
+    "clipfrac": 0.3,
+    "ev_drop": 0.1,
+    "entropy_rise": 1.25,
+    "winrate_window": 2000,
+    "orig_min_games": 300,
+    "orig_min_winrate": 0.38,
+    "max_faults_per_update": 3,
+    "max_refused_frac": 0.001,
+    "first_batch_logp_tol": 0.1,
+    "first_batch_logp_mean_tol": 0.001,
+    "first_batch_value_tol": 0.01,
+    "max_skipped_steps": 5,
+    "stall_minutes": 5
+  }
+}

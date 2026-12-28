@@ -163,6 +163,9 @@ def main():
     lw = np.zeros(S, np.float32)
 
     def ensure_hist(hid):
+        if hid == "orig" and runner.ref is not None and CFG["paths"]["ref_model"] == orig:
+            # Original-opponent seats and the KL reference use identical frozen weights.
+            groups[hid] = runner.ref
         if hid not in groups:
             path = next(h["path"] for h in state.league["hist"] if h["id"] == hid)
             groups[hid] = Group(hid, PM.load(path, dev)[1], S, H, dev, "sample")
