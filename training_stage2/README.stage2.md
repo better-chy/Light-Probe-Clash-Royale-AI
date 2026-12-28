@@ -1,9 +1,9 @@
-# Stage 2 ? Milestone 1
+# Stage 2 Milestone 1
 
 The trainer is adapted from `kylmaroclash/kylmaro-ai/training` (see
 `LICENSE.kylmaro`). It reads the accepted Gate 0 adapter, snapshots the
 required code into the run directory and shares CUDA device 0 between
-the learner and two actors. The smoke launcher accepts 1?5 updates from
+the learner and two actors. The smoke launcher accepts 1 to 5 updates from
 u280. Use a fresh run name each time.
 
 ## Environment
@@ -43,11 +43,19 @@ bash run_exam.sh "$cfg" "$model" "$out/base_general.json" \
   --set data/exam_set_v1.json --workers 6 --battles 28
 ```
 
-For PPO, only `data/deck_pool_stage2_v1.json` is sampled. Base weights
-are 55% general, 30% losses and 15% snapshot decks before PFSP (0.35).
-Self-play versus frozen policy selection is independent of deck selection.
-The losses exam reuses opponent decks present in the training pool. It
-measures performance on those matchups, not held-out generalization.
+PPO uses `data/deck_pool_stage2_v1.json` with 55% general, 30% losses
+and 15% snapshot decks. PFSP (0.35) adjusts probabilities within each tier.
+Each exact deck has at most 4% probability per draw. The snapshot tier uses
+a frozen opponent. The other two tiers draw 80% self-play and 20% frozen.
+The losses exam measures performance on familiar matchups. Use the separate
+general exam to monitor forgetting.
+
+The recorded five-update smoke used the sampler at `2f90a55`. It applied
+PFSP globally and chose frozen opponents independently. Replaying its 98
+completed episode records gave a maximum deck probability of 3.4411%
+including the final league state. Eight of 16 snapshot-tier games used the
+current policy. The revised sampler passed offline tests and a frozen
+forward/backward batch. No further optimizer steps were taken.
 
 ```bash
 run=smoke_test
@@ -65,6 +73,17 @@ records. The first interval includes actor startup and the first-batch
 consistency check. The monitor samples total device usage and temperature
 via nvidia-smi and WSL memory via MemTotal minus MemAvailable. The sampled
 maxima can miss short spikes and include other processes.
+
+The original CSV omitted power. The separate frozen profile measured
+power over 98.208 seconds, including startup. It performed no optimizer
+steps and verified every model tensor against the starting state. The
+178 samples averaged 62.11 W with P95 79.03 W and a maximum of 81.58 W.
+These readings cannot establish the original five-update power peak.
+
+```bash
+python -B -m unittest -v test_stage2
+python monitor_smoke.py "$out/power_frozen.csv" bash run_train.sh "$cfg" m1_power_frozen --profile-only
+```
 
 `harvest_losses.py` is only needed to build datasets from local replays.
 Use a separate output directory and a new version for a new harvest.

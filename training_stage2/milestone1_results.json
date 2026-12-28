@@ -5,6 +5,32 @@
   "python": "3.12.16",
   "torch": "2.5.1+cu124",
   "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU",
+  "smoke_sampler_audit": {
+    "smoke_revision": "2f90a5542065c5dd149b4e1506f738fd57439e55",
+    "completed_episodes": 98,
+    "base": 54,
+    "losses": 28,
+    "snapshot": 16,
+    "snapshot_with_frozen_policy": 8,
+    "max_reconstructed_probability_including_final_state": 0.0344106325453065,
+    "revised_sampler": "cfd0f66fd66bb0bf7130d2fec182c8fb7a58c3f3",
+    "verification": "unit tests and frozen batch only"
+  },
+  "frozen_profile": {
+    "run": "m1_power_frozen",
+    "telemetry": "m1/power_frozen.csv",
+    "sha256": "e0c6400035dc45e16f0df06e33e521985b920978d7e05b36901f0d950482e1f8",
+    "smoke_power_available": false,
+    "optimizer_steps": 0,
+    "weights_unchanged": true,
+    "decisions": 33792,
+    "samples": 178,
+    "duration_s": 98.208,
+    "power_mean_w": 62.105337,
+    "power_p95_w": 79.0315,
+    "power_peak_w": 81.58,
+    "gpu_peak_c": 63
+  },
   "sha256": {
     "Kylmaro-PlanC-u280.pt": "bae7ce0d1844835ef3d23a3d1c50fb1904f0fe83687a3a8293a01549ec49d676",
     "planc_crforge_u00005_final.pt": "bc8501e516dfd16f443fe9f0504ad92a42b11ad9f20e687b2cc75f4aad1daf3a",
