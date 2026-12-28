@@ -180,6 +180,17 @@ _SPAWNED = re.compile(r"(?:_Bomb|(?<!^)Bomb|Bottle(?:Evo)?|FloatingCube|IceCube|
                       r"|_Summon_(?:Left|Right)|_Skeleton(?:_Interval)?|_Spectral|Turret|DummyBuilding)$")
 _SPAWNED_PAIRS = {("SkeletonBalloon", "Skeleton")}
 
+# A few native object names are runtime-only labels.  They represent units or
+# effects already present in the training vocabulary, so keep the alias at the
+# adapter boundary instead of expanding the checkpoint vocabulary.
+UNIT_VOCAB_ALIASES = {
+    "BarrelGoblin": "Goblin",
+    "GiantEvoRage1": "Rage",
+    "GiantEvoRage2": "Rage",
+    "GiantEvoRage3": "Rage",
+    "GiantEvoRage4": "Rage",
+}
+
 
 def is_card_own_object(card: str | None, unit: str | None) -> bool:
     """True when `unit` is an object the card itself puts down (a play), not a spawn/death unit/troop projectile."""

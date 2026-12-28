@@ -4745,9 +4745,12 @@ def run_single_match(
                     record["p_ability"] = round(float(_viz["ability_prob"]), 3)
                 if _viz.get("ability_prob_native") is not None:
                     record["p_ability_native"] = round(float(_viz["ability_prob_native"]), 4)
-                for _k in ("ab_seen", "ab_legal", "ab_sources"):
+                for _k in ("ab_seen", "ab_legal", "ab_sources", "native_hand_max", "eff_elixir"):
                     if _viz.get(_k) is not None:
-                        record[_k] = int(_viz[_k])
+                        record[_k] = (int(_viz[_k]) if _k in ("ab_seen", "ab_legal", "ab_sources")
+                                      else round(float(_viz[_k]), 6))
+                if _viz.get("ab_hero_seen") is not None:
+                    record["ab_hero_seen"] = bool(_viz["ab_hero_seen"])
             except Exception:
                 pass
             step_s = time.monotonic() - loop_t0

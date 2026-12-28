@@ -35,6 +35,47 @@ class Choices(unittest.TestCase):
         place[100], place[101] = 3.0, 2.9
         self.assertEqual({s._pick_cell(place) for _ in range(50)}, {100})
 
+    def test_native_ability_draw_can_rescue_a_legal_ability_from_hand_argmax(self):
+        class ZeroRng:
+            def random(self):
+                return 0.0
+
+        s = PlanCSession.__new__(PlanCSession)
+        s.act_draws = 0
+        s.native_ability_draws = 0
+        s.planc_native_ability_draw = True
+        s._rng = ZeroRng()
+        # Slot 1 is the hand argmax. Slot 5 is legal and has a meaningful
+        # native probability, so the fallback must be able to select it.
+        logits = torch.tensor([[0.0, 2.0, -3.0, -3.0, -3.0, 1.5]])
+        self.assertEqual(s._pick_card(logits), 5)
+        self.assertEqual(s.native_ability_draws, 1)
+
+    def test_native_ability_draw_is_reversible(self):
+        s = PlanCSession.__new__(PlanCSession)
+        s.act_draws = 0
+        s.native_ability_draws = 0
+        s.planc_native_ability_draw = False
+        s._rng = type("Rng", (), {"random": lambda self: 0.0})()
+        logits = torch.tensor([[0.0, 2.0, -3.0, -3.0, -3.0, 1.5]])
+        self.assertEqual(s._pick_card(logits), 1)
+        self.assertEqual(s.native_ability_draws, 0)
+
+    def test_native_ability_draw_preserves_sparse_ability_slot(self):
+        class ZeroRng:
+            def random(self):
+                return 0.0
+
+        s = PlanCSession.__new__(PlanCSession)
+        s.act_draws = 0
+        s.native_ability_draws = 0
+        s.planc_native_ability_draw = True
+        s._rng = ZeroRng()
+        # Slot 5 is masked.  The legal ability is slot 6 and must keep that
+        # source index when the sparse probability list is sampled.
+        logits = torch.tensor([[0.0, 2.0, -3.0, -3.0, -3.0, -1e9, 1.5]])
+        self.assertEqual(s._pick_card(logits), 6)
+
     def test_cr_rl_chooses_as_before(self):
         s = CrRlSession.__new__(CrRlSession)
         s.sample, s.temperature = False, 1.0
@@ -42,6 +83,21 @@ class Choices(unittest.TestCase):
         s.sample = True
         torch.manual_seed(0)
         self.assertGreater(len({s._pick_card(ODDS) for _ in range(3000)}), 2)
+
+    def test_runtime_unit_aliases_do_not_become_unk(self):
+        from cr_ai.env import tables
+        s = CrRlSession.__new__(CrRlSession)
+        s.uvoc = tables.unit_vocab()
+        for runtime_name, expected in (("BarrelGoblin", "Goblin"), ("GiantEvoRage3", "Rage")):
+            entity = NS(native_data_global_id=None, card_id=None)
+            original = name_maps.entity_unit_name
+            try:
+                name_maps.entity_unit_name = lambda _entity, value=runtime_name: value
+                uid, returned = s._resolve_uid(entity)
+            finally:
+                name_maps.entity_unit_name = original
+            self.assertEqual(returned, runtime_name)
+            self.assertEqual(uid, s.uvoc[expected])
 
     def test_uses_the_games_legal_tiles(self):
         s = PlanCSession.__new__(PlanCSession)
