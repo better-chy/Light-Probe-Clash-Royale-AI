@@ -1,0 +1,682 @@
+{
+  "date": "2026-12-28",
+  "branch": "feat/stage2-crforge-train",
+  "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU",
+  "config": "training_stage2/config_stage2_pilot_v1.json",
+  "playstyle_a_redlines": {
+    "opp_cycle": 0,
+    "ent_combat": 0,
+    "amp": "fp16",
+    "lr": 1e-05,
+    "kl_ref": 0.02,
+    "kl_anchor_and_orig": "Kylmaro-PlanC-u280.pt",
+    "deck_pool": "data/deck_pool_stage2_v1.json (922 verified decks: 887 base / 29 losses / 6 snapshot; 55/30/15 + capped PFSP 0.35; 5 Mirror base decks removed)"
+  },
+  "sha256": {
+    "Kylmaro-PlanC-u280.pt": "bae7ce0d1844835ef3d23a3d1c50fb1904f0fe83687a3a8293a01549ec49d676",
+    "deck_pool_stage2_v1.json": "b7ccd4d8e742b747e7d08309f8e792056bffb6f3bf87a01d0ddda221c8b7c508",
+    "exam_my_losses_v1.json": "8a13c42446a08ea0bd0767a37f562ea1a8c9aab440989fc09e984d73b8af0854",
+    "exam_set_v1.json": "a57e618207e27a238aaaa2e78bbf10c0a5ea88fc6d3d185d23307863b619e7c9",
+    "pilot_v1_u00038_final.pt": "c17ecbbaa0faaabfb4e751ae7b5a3e2e915f8f0ac77180c62aadd19753cf0a2b",
+    "pilot_v2_ema_u00080.pt": "b6a23331f7ede89337594675b815c07a31bebbfbded5946c525cd5dfbd60657d",
+    "pilot_v2_ema_u00140.pt": "08e2224ad97328e5dc28ae4e271a440fd5c868bc2bdd97d2b45ba9848e977682",
+    "pilot_v2_ema_u00180.pt": "c6e844caa84aa59078e8744ec1230dd571fe0fcacdc8e2c15b3be3d26b99c38d",
+    "pilot_v2_ema_u00235_final.pt": "8eeadafb4e2fe0025c047578e8b2c132e6cc57d05beadc94cafa75efc6501a99",
+    "pilot_v2_raw_u00235_final.pt": "fd08845ee7ddb1697d891a2dc6e763927b634dee1c5f5c47878ea92e6a7ae0d4"
+  },
+  "training": {
+    "pilot_v1_segment1": {
+      "stop_reason": "2026-12-28 09:37:16 crforge faults: 0",
+      "train": {
+        "updates_run": 38,
+        "first_update": 1,
+        "last_update": 38,
+        "start_step": 0,
+        "end_step": 2102123,
+        "steps_in_run": 2102123,
+        "wall_seconds": 2311.48,
+        "mean_sps_wall": 909.43,
+        "steady_sps_after_first": 910.69,
+        "mean_update_seconds": 60.83,
+        "total_episodes": 1379,
+        "total_ability_uses": 21,
+        "total_faults": 0,
+        "total_illegal": 1,
+        "total_unsupported": 1,
+        "total_refused": 0,
+        "total_nonfinite_grad": 0,
+        "total_oom_retries": 0,
+        "final_metrics": {
+          "explained_var": 0.9336,
+          "approx_kl": 3.4e-05,
+          "clipfrac": 6.5e-05,
+          "ent_card": 0.069,
+          "ent_place": 0.0611,
+          "kl_ref_card": 0.00075,
+          "kl_ref_place": 0.00025,
+          "wr_orig_recent": 0.467,
+          "n_orig_recent": 300,
+          "ab_p": 0.00724
+        },
+        "sha256": "77aebbdc898ac3ab46a36eabfd78bac2615d47dee73360d0f112943b3bba3a42"
+      },
+      "monitor": {
+        "samples": 4254,
+        "duration_s": 2329.533,
+        "gpu_mib_peak": 13322.0,
+        "gpu_mib_mean": 12726.9,
+        "gpu_c_peak": 65.0,
+        "gpu_c_mean": 62.3,
+        "wsl_mib_peak": 8571.9,
+        "power_w_peak": 165.51,
+        "power_w_mean": 78.65,
+        "sha256": "ba899532e2ff12f0bb0cf34eaf3609c8aa86d89b47968c5af6ab9783a58093a3"
+      }
+    },
+    "pilot_v2_segment2": {
+      "init_model": "/mnt/e/cr_train_runs/pilot_v1/models/planc_crforge_u00038_final.pt",
+      "stop_reason": "2026-12-28 14:05:34 max hours 3.5 reached (normal end)",
+      "first_batch_check": {
+        "decisions": 50944,
+        "plays": 1425,
+        "card_lp_max": 0.08203887939453125,
+        "card_lp_mean": 0.0039061882998794317,
+        "value_max": 0.0010654032230377197,
+        "value_mean": 9.941714961314574e-05,
+        "logp_max": 0.047310829162597656,
+        "logp_mean": 0.00021092992392368615,
+        "ratio_max": 0.04844784736633301
+      },
+      "train": {
+        "updates_run": 197,
+        "first_update": 39,
+        "last_update": 235,
+        "start_step": 2102123,
+        "end_step": 12955178,
+        "steps_in_run": 10853055,
+        "wall_seconds": 12662.93,
+        "mean_sps_wall": 857.07,
+        "steady_sps_after_first": 857.07,
+        "mean_update_seconds": 64.28,
+        "total_episodes": 7477,
+        "total_ability_uses": 124,
+        "total_faults": 0,
+        "total_illegal": 0,
+        "total_unsupported": 0,
+        "total_refused": 0,
+        "total_nonfinite_grad": 0,
+        "total_oom_retries": 0,
+        "final_metrics": {
+          "explained_var": 0.9423,
+          "approx_kl": 2.3e-05,
+          "clipfrac": 0.0,
+          "ent_card": 0.0723,
+          "ent_place": 0.0662,
+          "kl_ref_card": 0.00618,
+          "kl_ref_place": 0.00156,
+          "wr_orig_recent": 0.41,
+          "n_orig_recent": 300,
+          "ab_p": 0.00277
+        },
+        "sha256": "32afbbea3caf159520263075b5f243d35f05a07198ed4350d0e890ebae00ecbd"
+      },
+      "monitor": {
+        "samples": 22948,
+        "duration_s": 12681.441,
+        "gpu_mib_peak": 13450.0,
+        "gpu_mib_mean": 13200.3,
+        "gpu_c_peak": 66.0,
+        "gpu_c_mean": 62.9,
+        "wsl_mib_peak": 8789.6,
+        "power_w_peak": 167.29,
+        "power_w_mean": 78.9,
+        "sha256": "b8782e93738094b693b7aae625550a989de106cec54fa098c034b483769c2d45"
+      }
+    },
+    "combined_totals": {
+      "total_updates": 235,
+      "total_crforge_steps": 12955178,
+      "total_wall_seconds": 14974.41,
+      "combined_mean_sps": 865.15,
+      "peak_gpu_mib": 13450.0,
+      "peak_gpu_c": 66.0,
+      "peak_wsl_mib": 8789.6,
+      "pilot_v2_meltdowns": 0
+    }
+  },
+  "m1_baselines": {
+    "exam_my_losses_v1": {
+      "games": 60,
+      "wins": 30,
+      "losses": 30,
+      "win_rate": 0.5,
+      "cand_abilities": 2,
+      "abilities_per_game": 0.0333,
+      "ab_mean": 9.022802160481546e-05
+    },
+    "exam_set_v1": {
+      "games": 1000,
+      "wins": 597,
+      "losses": 403,
+      "win_rate": 0.597,
+      "cand_abilities": 19,
+      "abilities_per_game": 0.019,
+      "ab_mean": 0.00018103118753611046
+    }
+  },
+  "screening_exam_my_losses_v1": {
+    "ema_u00080": {
+      "ab_legal": 5762,
+      "cand_steps": 53565,
+      "ab_mean": 0.00012470602517355945,
+      "ab_p95": 0.000573509174864739,
+      "ab_max": 0.02270006388425827,
+      "ab_expected": 0.7185561170500496,
+      "abilities_per_game": 0.0,
+      "illegal": 0,
+      "seconds": 77.05008673667908,
+      "workers": 2,
+      "battles": 30,
+      "seed": 77,
+      "candidate": "/mnt/e/cr_train_runs/pilot_v2/ema/ema_u00080.pt",
+      "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "rule": "live",
+      "mirror": false,
+      "set": "data/exam_my_losses_v1.json",
+      "games": 60,
+      "scored": 60,
+      "win_rate": 0.4667,
+      "ci95": [
+        0.3404,
+        0.5929
+      ],
+      "wins": 28,
+      "losses": 32,
+      "draws": 0,
+      "faults": 0,
+      "refused": 0,
+      "by_source": {
+        "losses": [
+          0.4667,
+          60
+        ]
+      },
+      "seat_win_rate": {
+        "0": 0.5,
+        "1": 0.4333
+      },
+      "cand_plays": 35.5,
+      "cand_abilities": 0,
+      "cand_evolved": 3.13,
+      "value_auc": {
+        "600": 0.609375,
+        "1800": 0.780952380952381,
+        "3000": 0.8596059113300493,
+        "last": 1.0
+      },
+      "match_s": 223.1,
+      "short_matches": 2,
+      "minutes": 1.3,
+      "exam_json_sha256": "ce474cefcfe940c4d8e63b8ea6b80f12815167d727ec9db5676da9d4bbb04697",
+      "vs_base_losses": {
+        "games": 60,
+        "pairs": 30,
+        "base_win_rate": 0.5,
+        "cand_win_rate": 0.4667,
+        "delta": -0.0333,
+        "bootstrap_95": [
+          -0.1667,
+          0.1
+        ],
+        "resamples": 5000
+      }
+    },
+    "ema_u00140": {
+      "ab_legal": 5615,
+      "cand_steps": 54191,
+      "ab_mean": 8.414851197045783e-05,
+      "ab_p95": 0.000266049083438702,
+      "ab_max": 0.021449297666549683,
+      "ab_expected": 0.47249389471412073,
+      "abilities_per_game": 0.0,
+      "illegal": 0,
+      "seconds": 76.52558875083923,
+      "workers": 2,
+      "battles": 30,
+      "seed": 77,
+      "candidate": "/mnt/e/cr_train_runs/pilot_v2/ema/ema_u00140.pt",
+      "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "rule": "live",
+      "mirror": false,
+      "set": "data/exam_my_losses_v1.json",
+      "games": 60,
+      "scored": 60,
+      "win_rate": 0.3667,
+      "ci95": [
+        0.2447,
+        0.4886
+      ],
+      "wins": 22,
+      "losses": 38,
+      "draws": 0,
+      "faults": 0,
+      "refused": 0,
+      "by_source": {
+        "losses": [
+          0.3667,
+          60
+        ]
+      },
+      "seat_win_rate": {
+        "0": 0.4333,
+        "1": 0.3
+      },
+      "cand_plays": 36.3,
+      "cand_abilities": 0,
+      "cand_evolved": 3.12,
+      "value_auc": {
+        "600": 0.7093301435406698,
+        "1800": 0.7837837837837838,
+        "3000": 0.812987012987013,
+        "last": 1.0
+      },
+      "match_s": 225.7,
+      "short_matches": 1,
+      "minutes": 1.3,
+      "exam_json_sha256": "25832e4258098d7df15c14898eb4a68a45bcd4edfa9a5fc39a6f44778181cbf9",
+      "vs_base_losses": {
+        "games": 60,
+        "pairs": 30,
+        "base_win_rate": 0.5,
+        "cand_win_rate": 0.3667,
+        "delta": -0.1333,
+        "bootstrap_95": [
+          -0.3,
+          0.05
+        ],
+        "resamples": 5000
+      }
+    },
+    "ema_u00180": {
+      "ab_legal": 6120,
+      "cand_steps": 53072,
+      "ab_mean": 0.00024902785572764464,
+      "ab_p95": 0.0004329417657572786,
+      "ab_max": 0.10535813868045807,
+      "ab_expected": 1.5240504770531853,
+      "abilities_per_game": 0.05,
+      "illegal": 0,
+      "seconds": 77.60477662086487,
+      "workers": 2,
+      "battles": 30,
+      "seed": 77,
+      "candidate": "/mnt/e/cr_train_runs/pilot_v2/ema/ema_u00180.pt",
+      "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "rule": "live",
+      "mirror": false,
+      "set": "data/exam_my_losses_v1.json",
+      "games": 60,
+      "scored": 60,
+      "win_rate": 0.4333,
+      "ci95": [
+        0.3079,
+        0.5587
+      ],
+      "wins": 26,
+      "losses": 34,
+      "draws": 0,
+      "faults": 0,
+      "refused": 0,
+      "by_source": {
+        "losses": [
+          0.4333,
+          60
+        ]
+      },
+      "seat_win_rate": {
+        "0": 0.5667,
+        "1": 0.3
+      },
+      "cand_plays": 35.2,
+      "cand_abilities": 3,
+      "cand_evolved": 3.08,
+      "value_auc": {
+        "600": 0.498868778280543,
+        "1800": 0.7738927738927739,
+        "3000": 0.8206451612903226,
+        "last": 1.0
+      },
+      "match_s": 221.0,
+      "short_matches": 1,
+      "minutes": 1.3,
+      "exam_json_sha256": "568cf00ef3a02d388ec731371eec4bf92ea60f1b8599978d542cb4ccf53d0bc3",
+      "vs_base_losses": {
+        "games": 60,
+        "pairs": 30,
+        "base_win_rate": 0.5,
+        "cand_win_rate": 0.4333,
+        "delta": -0.0667,
+        "bootstrap_95": [
+          -0.2333,
+          0.1
+        ],
+        "resamples": 5000
+      }
+    },
+    "ema_u00235_final": {
+      "ab_legal": 6455,
+      "cand_steps": 54849,
+      "ab_mean": 0.00012483777598980568,
+      "ab_p95": 0.0002693714341148733,
+      "ab_max": 0.05994093418121338,
+      "ab_expected": 0.8058278440141957,
+      "abilities_per_game": 0.016666666666666666,
+      "illegal": 0,
+      "seconds": 79.99376010894775,
+      "workers": 2,
+      "battles": 30,
+      "seed": 77,
+      "candidate": "/mnt/e/cr_train_runs/pilot_v2/ema/ema_u00235_final.pt",
+      "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "rule": "live",
+      "mirror": false,
+      "set": "data/exam_my_losses_v1.json",
+      "games": 60,
+      "scored": 60,
+      "win_rate": 0.5,
+      "ci95": [
+        0.3735,
+        0.6265
+      ],
+      "wins": 30,
+      "losses": 30,
+      "draws": 0,
+      "faults": 0,
+      "refused": 0,
+      "by_source": {
+        "losses": [
+          0.5,
+          60
+        ]
+      },
+      "seat_win_rate": {
+        "0": 0.5667,
+        "1": 0.4333
+      },
+      "cand_plays": 36.7,
+      "cand_abilities": 1,
+      "cand_evolved": 3.17,
+      "value_auc": {
+        "600": 0.6466666666666666,
+        "1800": 0.8266666666666667,
+        "3000": 0.9011904761904762,
+        "last": 1.0
+      },
+      "match_s": 228.4,
+      "short_matches": 0,
+      "minutes": 1.3,
+      "exam_json_sha256": "6f8d5dd13ee5364469e13920d4a9cd9a7bbb4e4b749211940bdadd120f71e54c",
+      "vs_base_losses": {
+        "games": 60,
+        "pairs": 30,
+        "base_win_rate": 0.5,
+        "cand_win_rate": 0.5,
+        "delta": 0.0,
+        "bootstrap_95": [
+          -0.1833,
+          0.1833
+        ],
+        "resamples": 5000
+      }
+    },
+    "raw_u00235_final": {
+      "ab_legal": 4924,
+      "cand_steps": 52701,
+      "ab_mean": 7.568238081965757e-05,
+      "ab_p95": 0.00025203196564689274,
+      "ab_max": 0.018887260928750038,
+      "ab_expected": 0.3726600431559939,
+      "abilities_per_game": 0.0,
+      "illegal": 0,
+      "seconds": 78.2906641960144,
+      "workers": 2,
+      "battles": 30,
+      "seed": 77,
+      "candidate": "/mnt/e/cr_train_runs/pilot_v2/models/planc_crforge_u00235_final.pt",
+      "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "rule": "live",
+      "mirror": false,
+      "set": "data/exam_my_losses_v1.json",
+      "games": 60,
+      "scored": 60,
+      "win_rate": 0.4,
+      "ci95": [
+        0.276,
+        0.524
+      ],
+      "wins": 24,
+      "losses": 36,
+      "draws": 0,
+      "faults": 0,
+      "refused": 0,
+      "by_source": {
+        "losses": [
+          0.4,
+          60
+        ]
+      },
+      "seat_win_rate": {
+        "0": 0.3667,
+        "1": 0.4333
+      },
+      "cand_plays": 35.6,
+      "cand_abilities": 0,
+      "cand_evolved": 3.0,
+      "value_auc": {
+        "600": 0.5949074074074074,
+        "1800": 0.7987577639751553,
+        "3000": 0.873641304347826,
+        "last": 1.0
+      },
+      "match_s": 219.4,
+      "short_matches": 2,
+      "minutes": 1.3,
+      "exam_json_sha256": "5d353884b9a7c4f5fe966618e10ffa9fcf393341ae8a39650cae34378b3058e5",
+      "vs_base_losses": {
+        "games": 60,
+        "pairs": 30,
+        "base_win_rate": 0.5,
+        "cand_win_rate": 0.4,
+        "delta": -0.1,
+        "bootstrap_95": [
+          -0.2667,
+          0.0667
+        ],
+        "resamples": 5000
+      }
+    }
+  },
+  "top1_candidate": {
+    "name": "ema_u00235_final",
+    "path": "E:\\cr_train_runs\\pilot_v2\\ema\\ema_u00235_final.pt",
+    "selection_reason": "Highest win rate on 60-game exam_my_losses_v1 (50.00%, 30-30), beating raw u235_final (40.00%) by +10.0pp and all intermediate EMA checkpoints (36.67%-46.67%)."
+  },
+  "decisive_exams_top1": {
+    "exam_set_v1_1000": {
+      "ab_legal": 85772,
+      "cand_steps": 899898,
+      "ab_mean": 0.00013467310367830658,
+      "ab_p95": 0.00037021493772044584,
+      "ab_max": 0.054311271756887436,
+      "ab_expected": 11.551181448695713,
+      "abilities_per_game": 0.011,
+      "illegal": 0,
+      "seconds": 818.9834229946136,
+      "workers": 6,
+      "battles": 28,
+      "seed": 77,
+      "candidate": "/mnt/e/cr_train_runs/pilot_v2/ema/ema_u00235_final.pt",
+      "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "rule": "live",
+      "mirror": false,
+      "set": "data/exam_set_v1.json",
+      "games": 1000,
+      "scored": 1000,
+      "win_rate": 0.56,
+      "ci95": [
+        0.5292,
+        0.5908
+      ],
+      "wins": 560,
+      "losses": 440,
+      "draws": 0,
+      "faults": 0,
+      "refused": 0,
+      "by_source": {
+        "author": [
+          0.5671,
+          432
+        ],
+        "losses": [
+          0.5103,
+          194
+        ],
+        "user": [
+          0.5775,
+          374
+        ]
+      },
+      "seat_win_rate": {
+        "0": 0.566,
+        "1": 0.554
+      },
+      "cand_plays": 35.8,
+      "cand_abilities": 11,
+      "cand_evolved": 3.1,
+      "value_auc": {
+        "600": 0.5989590097402597,
+        "1800": 0.74120763945499,
+        "3000": 0.8684252165772228,
+        "last": 0.9998823051948051
+      },
+      "match_s": 224.8,
+      "short_matches": 14,
+      "minutes": 13.6,
+      "exam_json_sha256": "4a885dc92de6a0ddd853db9eb8938b1534494f8d86942e8ab215cbf4e110576f",
+      "vs_base_general": {
+        "games": 1000,
+        "pairs": 500,
+        "base_win_rate": 0.597,
+        "cand_win_rate": 0.56,
+        "delta": -0.037,
+        "bootstrap_95": [
+          -0.078,
+          0.005
+        ],
+        "resamples": 5000
+      }
+    },
+    "h2h_mirror_vs_u280_100": {
+      "ab_legal": 8378,
+      "cand_steps": 87531,
+      "ab_mean": 0.00012656396992807772,
+      "ab_p95": 0.00030674503650516253,
+      "ab_max": 0.057268768548965454,
+      "ab_expected": 1.0603529400574352,
+      "abilities_per_game": 0.0,
+      "illegal": 0,
+      "seconds": 113.02484035491943,
+      "workers": 4,
+      "battles": 25,
+      "seed": 77,
+      "candidate": "/mnt/e/cr_train_runs/pilot_v2/ema/ema_u00235_final.pt",
+      "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "rule": "live",
+      "mirror": true,
+      "set": "data/exam_set_v1.json",
+      "games": 100,
+      "scored": 100,
+      "win_rate": 0.49,
+      "ci95": [
+        0.392,
+        0.588
+      ],
+      "wins": 49,
+      "losses": 51,
+      "draws": 0,
+      "faults": 0,
+      "refused": 0,
+      "by_source": {
+        "mirror": [
+          0.49,
+          100
+        ]
+      },
+      "seat_win_rate": {
+        "0": 0.58,
+        "1": 0.4
+      },
+      "cand_plays": 33.0,
+      "cand_abilities": 0,
+      "cand_evolved": 2.68,
+      "value_auc": {
+        "600": 0.5730292116846739,
+        "1800": 0.7719087635054022,
+        "3000": 0.7873469387755102,
+        "last": 0.9995998399359743
+      },
+      "match_s": 218.7,
+      "short_matches": 0,
+      "minutes": 1.9,
+      "exam_json_sha256": "ab13accc64c25f74fbc3671fe27018fa8d53046263b9015e493e712c0393aa82",
+      "paired_bootstrap": {
+        "games": 100,
+        "pairs": 50,
+        "win_rate": 0.49,
+        "paired_bootstrap_95": [
+          0.4,
+          0.58
+        ],
+        "resamples": 5000
+      }
+    }
+  },
+  "windows_compatibility_gate": {
+    "passed": true,
+    "python": "3.12.16",
+    "torch": "2.5.1+cu124",
+    "cuda_available": true,
+    "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU",
+    "candidate_path": "E:\\cr_train_runs\\pilot_v2\\ema\\ema_u00235_final.pt",
+    "candidate_sha256": "8eeadafb4e2fe0025c047578e8b2c132e6cc57d05beadc94cafa75efc6501a99",
+    "candidate_raw_sha256": "fd08845ee7ddb1697d891a2dc6e763927b634dee1c5f5c47878ea92e6a7ae0d4",
+    "candidate_step": 134207290,
+    "orig_u280_sha256": "bae7ce0d1844835ef3d23a3d1c50fb1904f0fe83687a3a8293a01549ec49d676",
+    "orig_u280_unchanged": true,
+    "is_planc_checkpoint": true,
+    "strict_load_ms": 233.94,
+    "cuda_step1_force_act_ms": 264.16,
+    "cuda_step2_ms": 12.04,
+    "lstm_h_shape": [
+      1,
+      768
+    ],
+    "lstm_state_device": "cuda:0",
+    "lstm_state_finite": true,
+    "sample_actions_step1": [
+      "namespace(inference_ms=219.0000000409782, decoded=namespace(actions=[ActionV1(owner=0, kind=<ActionKind.PLAY_CARD: 'play_card'>, hand_slot=1"
+    ],
+    "sample_actions_step2": [
+      "namespace(inference_ms=0.0, decoded=namespace(actions=[ActionV1(owner=0, kind=<ActionKind.WAIT: 'wait'>, hand_slot=None, card_id=None, sourc"
+    ]
+  },
+  "gate_verdict": {
+    "infrastructure_and_stability": "PASS (3.5h pilot_v2 reached normal max-hours end with 0 faults, 0 illegal, 0 unsupported, 0 refused, 0 OOM, peak VRAM 13,450 MiB / 16,376 MiB, peak temp 66C; cumulative 12.96M steps / 235 updates).",
+    "windows_compatibility": "PASS (strict load_planc + CUDA PlanCSession single-step inference verified in Light_probev1/.venv; orig u280 untouched).",
+    "performance_gate_exam_losses": "NOT MET (Top 1 ema_u00235_final = 50.00% vs u280 50.00%, delta +0.00%, 95% CI [-18.3%, +18.3%]; below +5pp promotion bar).",
+    "anti_forgetting_gate_exam_general": "BORDERLINE / SLIGHT REGRESSION (Top 1 ema_u00235_final = 56.00% vs u280 59.70%, delta -3.70%, 95% CI [-7.8%, +0.5%], abilities/game 0.0110 vs 0.0190).",
+    "h2h_mirror_vs_u280": "EVEN / SLIGHTLY BELOW (49.00%, 49-51 over 100 paired games, paired bootstrap 95% CI [40.0%, 58.0%]).",
+    "recommend_live_deployment": false,
+    "recommendation": "Do NOT replace production Kylmaro-PlanC-u280.pt yet. Training pipeline & Mirror-filtered pool are now rock-solid at ~860 steps/s, but 12.96M steps at lr=1e-5 / kl_ref=0.02 did not clear the promotion bar on losses (+0.0pp) and showed a -3.7pp dip on the 1,000-game general set without lifting live ability rate. Keep u280 live and iterate on Stage 2 hyperparameters/training duration before live testing."
+  }
+}
