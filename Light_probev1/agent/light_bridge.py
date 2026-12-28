@@ -75,6 +75,34 @@ class BridgeError(RuntimeError):
     pass
 
 
+_BRIDGE_MUTEX = None
+
+
+def _acquire_bridge_mutex(serial: str) -> bool:
+    """Prevent two bridge processes from sending taps to the same MuMu device."""
+    global _BRIDGE_MUTEX
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        create_mutex = k32.CreateMutexW
+        create_mutex.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+        create_mutex.restype = wintypes.HANDLE
+        key = hashlib.sha1(str(serial).encode("utf-8", "replace")).hexdigest()[:20]
+        handle = create_mutex(None, False, f"Local\\LightAI_Bridge_{key}")
+        if not handle:
+            return True
+        if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+            k32.CloseHandle(handle)
+            return False
+        _BRIDGE_MUTEX = handle
+        return True
+    except Exception:
+        return True
+
+
 # ---------------------------------------------------------------- journal rotatif
 class ReadPacer:
     """Lectures a intervalle fixe, de lecture a lecture (la duree de la lecture ne s'ajoute pas)."""
@@ -944,25 +972,15 @@ class Touch:
 
     def raw_tap(self, x: int, y: int) -> None:
         """Tap par evenements du tactile ("input tap" est muet sur certains ecrans de menu).
-        Les commandes sont envoyees directement : aucun script a installer dans l'emulateur.
-
-        With humanized touches the battle is played on the virtual touch screen of fast_tap. After it, Null's Royale
-        ignored the taps sent on the emulator's own touch screen (2026-12-27: 1 Play Again out of 11, against 188 out
-        of 191 without humanized touches). So a menu is tapped with the finger that played the battle. When the same
-        button has to be tapped again, the other screen is tried, then this one again."""
-        now = time.monotonic()
-        last_point, last_at, last_human = getattr(self, "_last_menu_tap", (None, 0.0, False))
-        human = not (last_human and last_point == (int(x), int(y)) and now - last_at < 12.0)
-        self._last_menu_tap = ((int(x), int(y)), now, human)
-        if (human and self._human is not None and self._fast is not None
-                and getattr(self._fast, "human_ready", False)):
-            import human_touch
-            if self._fast.stroke(human_touch.format_stroke_command(self._human.button((x, y)))):
-                return
+        Les commandes sont envoyees directement : aucun script a installer dans l'emulateur."""
         if self._touch_dev is None:
             self.tap(int(x), int(y))
             return
         self._adb_shell(raw_tap_command(self._touch_dev[0], *self._device_point(x, y)))
+
+    def screen_tap(self, x: int, y: int) -> None:
+        """Tap Android display pixels directly, independent of the raw device axes."""
+        self._adb_shell("input", "tap", str(int(x)), str(int(y)))
 
     def swipe(self, x0: int, y0: int, x1: int, y1: int, duration_ms: int = 240) -> None:
         self._adb_shell("input", "swipe", str(x0), str(y0), str(x1), str(y1), str(duration_ms))
@@ -2665,9 +2683,11 @@ class MatchAutomator:
         max_gem_restarts: int = 0,
         probe: Probe | None = None,
         loss_limit: int = 3,
+        nulls_ui: bool = False,
     ) -> None:
         self.touch = touch
         self.geometry = geometry
+        self.nulls_ui = nulls_ui
         self.max_gem_restarts = max(0, int(max_gem_restarts))
         # 0 = ne jamais s'arreter sur une serie de defaites (option "Stop apres 3 defaites" de l'app).
         self.loss_limit = max(0, int(loss_limit))
@@ -2691,7 +2711,10 @@ class MatchAutomator:
     def _tap(self, x: int, y: int) -> None:
         """A menu tap. One that ADB lost is not fatal: the screen is looked at again before the next one."""
         try:
-            self.touch.raw_tap(x, y)
+            if self.nulls_ui:
+                self.touch.screen_tap(x, y)
+            else:
+                self.touch.raw_tap(x, y)
         except AdbLost as error:
             print(f"[AUTO-UI] tap lost: {error}", flush=True)
             if self.touch._adb_failures >= self.touch.ADB_MAX_FAILURES:
@@ -2706,6 +2729,8 @@ class MatchAutomator:
             if self._in_battle():
                 return "battle"
             kind = self._screen_kind()
+            if self.nulls_ui and kind in self.NULLS_BUTTONS:
+                return kind
             if kind == "popup":
                 return "ok"                   # it only opens over the end screen
             if kind in ("result", "ok"):
@@ -2816,6 +2841,10 @@ class MatchAutomator:
     # red Cancel, where Battle was: the game is searching for an opponent
     CANCEL_BOX = (0.38, 0.770, 0.64, 0.830)
 
+    # Null's Royale can leave a card/tower detail dialog over the home page.
+    # Its red close button used to be classified as an unknown screen.
+    CLOSE_X_BOX = (0.84, 0.10, 0.96, 0.20)
+
     # event window over the end screen ("Naughty or nice?"): both ends of its wide blue Close button. The OK
     # button of the end screen is narrower and lower, and stays hidden until this window is closed.
     POPUP_BOXES = ((0.30, 0.755, 0.36, 0.790), (0.64, 0.755, 0.70, 0.790))
@@ -2839,6 +2868,37 @@ class MatchAutomator:
         x, y = self.geometry.width // 2, int(round(self.geometry.height * 0.785))
         print(f"[AUTO-UI] Event window over the end screen: closing it at ({x}, {y})", flush=True)
         self._tap(x, y)
+
+    def _close_x(self) -> None:
+        """Close a red X dialog seen on Null's Royale home/collection pages."""
+        x = int(round(self.geometry.width * 0.907))
+        y = int(round(self.geometry.height * 0.145))
+        print(f"[AUTO-UI] Dialog close button: tapping X at ({x}, {y})", flush=True)
+        self._tap(x, y)
+
+    def _tap_battle_tab(self) -> bool:
+        """Return to the Battle tab when an unknown home page blocks rematch."""
+        if self._in_battle():
+            return True
+        x, y = self.geometry.ui.get(
+            "battle_tab",
+            (self.geometry.width // 2, int(round(self.geometry.height * 0.966))),
+        )
+        print(f"[AUTO-UI] Returning to Battle tab at ({x}, {y})", flush=True)
+        self._tap(int(x), int(y))
+        time.sleep(1.5)
+        return self._in_battle() or self._screen_kind() in ("combat", "searching")
+
+    def _bottom_tabs_visible(self, shot=None) -> bool:
+        """Require visible home navigation before leaving an unknown screen via Battle."""
+        shot = shot if shot is not None else self._screen()
+        if shot is None:
+            return False
+        nav_bar = lambda r, g, b: (
+            60 < r < 190 and 60 < g < 200 and 60 < b < 220
+            and max(r, g, b) - min(r, g, b) < 100
+        )
+        return self._fraction(shot, self.NAV_BAR_BOX, nav_bar) >= 0.20
 
     def _close_reward(self, shot=None, max_taps: int = 15) -> bool:
         """Taps a reward or a chest until it is gone, each time only when it is recognised on a new picture.
@@ -2899,6 +2959,7 @@ class MatchAutomator:
 
     # bottom menu, on both sides of the middle tab: this light blue only when the Battle page is the open one
     HOME_TAB_BOXES = ((0.345, 0.928, 0.360, 0.945), (0.640, 0.928, 0.655, 0.945))
+    NAV_BAR_BOX = (0.0, 0.925, 1.0, 0.99)
 
     def _on_home(self) -> bool:
         shot = self._screen()
@@ -2906,9 +2967,161 @@ class MatchAutomator:
             self._fraction(shot, box, lambda r, g, b: 60 < r < 87 and 95 < g < 119 and 128 < b < 154) >= 0.7
             for box in self.HOME_TAB_BOXES)
 
+    # Null's Royale has a lower single OK button than the stock game. These
+    # are the centres measured on 900x2000, scaled to the captured display.
+    NULLS_BUTTONS = {
+        "ok": (450, 1652), "trophy_ok": (450, 1938), "combat": (450, 1646),
+        "game_modes": (450, 244), "collection": (520, 1922), "close_x": (815, 284),
+        "result": (310, 1652), "popup": (450, 1570), "ranked_intro": (565, 1257),
+        "result_emotes": (50, 1250),
+    }
+
+    def _nulls_kind(self, shot) -> str:
+        """Classify a single frame. Never combine colours from different animations."""
+        def area(box, test):
+            return self._fraction(shot, box, test)
+
+        def blue(r, g, b):
+            return b > 200 and r < 140 and 120 < g < 215
+
+        def yellow(r, g, b):
+            return r > 225 and 150 < g < 215 and b < 70
+
+        def white(r, g, b):
+            return min(r, g, b) > 220
+
+        def selected(r, g, b):
+            return 60 < r < 87 and 95 < g < 119 and 128 < b < 154
+
+        def grey(r, g, b):
+            return 52 < r < 114 and 69 < g < 131 and 80 < b < 162 and 18 < b - r < 65
+
+        def trophy_bar(r, g, b):
+            # The tutorial hand shades the left edge. Keep the blue-grey
+            # colour of the bar while allowing for the lower brightness.
+            return 45 < r < 94 and 54 < g < 113 and 68 < b < 144 and 6 < g - r < 26 and 10 < b - g < 34
+
+        if area(self.CANCEL_BOX, lambda r, g, b: r > 200 and g < 120 and b < 120) >= 0.45:
+            return "searching"
+        # A last emote can leave its picker covering the result's OK. The
+        # same six chat buttons also appear during play, so require both
+        # result ribbons before dismissing the picker in the left margin.
+        if (all(area((x, y, x + .216, y + .025), white) >= .60
+                for x in (.204, .468, .730) for y in (.879, .921))
+                and all(area(box, lambda r, g, b: r > 110 and g < 55 and 30 < b < 105 and r > g + 65) >= .75
+                        for box in ((.27, .319, .33, .354), (.67, .319, .85, .354)))
+                and all(area(box, lambda r, g, b: r < 65 and 66 < g < 132 and 130 < b < 216 and b - r > 80) >= .75
+                        for box in ((.29, .551, .38, .574), (.63, .55, .71, .575)))):
+            return "result_emotes"
+        # At 5,000 trophies the King announces Ranked on a dimmed home
+        # screen. Tap INSIDE his speech bubble, well above Battle.
+        if (area((.46, .612, .84, .648), white) >= .9
+                and area((.46, .696, .84, .739), white) >= .9
+                and area((.46, .655, .84, .692),
+                         lambda r, g, b: 40 < r < 122 and 50 < g < 126 and 64 < b < 150 and 5 < b - r < 40) >= .06
+                and area((.17, .681, .363, .727), lambda r, g, b: r > 205 and 90 < g < 216 and b < 100) >= .14
+                and area((.03, .006, .97, .095), lambda r, g, b: max(r, g, b) < 80) >= .90):
+            return "ranked_intro"
+        if (area((.411, .108, .589, .138), blue) >= .60
+                and area((.433, .113, .565, .134), white) >= .045
+                and area((.285, .163, .715, .200), white) >= .14):
+            return "game_modes"
+        if (area((.878, .129, .937, .157), lambda r, g, b: r > 180 and g < 105 and b < 130) >= .16
+                and area((.891, .134, .920, .150), white) >= .12):
+            return "close_x"
+        # The opening animation is blue across the whole bottom. A real
+        # Trophy Road OK has white text and a plain grey strip on BOTH sides.
+        if (area((.40, .955, .60, .989), blue) >= .56
+                and area((.449, .956, .551, .986), white) >= .055
+                and area((.05, .954, .32, .994), trophy_bar) >= .78
+                and area((.68, .954, .95, .994), trophy_bar) >= .78):
+            return "trophy_ok"
+        if (area((.21, .928, .26, .954), selected) >= .65
+                and area((.531, .930, .620, .989), white) >= .045
+                and area((.84, .931, .988, .99), grey) >= .30):
+            return "collection"
+        if (area(self.COMBAT_BOX, yellow) >= .35
+                and all(area(box, selected) >= .65 for box in self.HOME_TAB_BOXES)):
+            return "combat"
+        if area(self.REPLAY_BOX, yellow) >= .2 and area(self.RIGHT_OK_BOX, blue) >= .5:
+            return "result"
+        if (area((.39, .807, .61, .843), blue) >= .55
+                and area((.442, .811, .558, .840), white) >= .055
+                and area((.26, .807, .35, .843), blue) < .3):
+            return "ok"
+        if all(area(box, blue) >= .8 for box in self.POPUP_BOXES):
+            return "popup"
+        return "?"
+
+    def _start_nulls_battle(self, timeout_s: float = 90.0) -> bool:
+        """Stay in the menu loop until the reader confirms a running battle.
+
+        A tap, a short glimpse of home, and even a search are not confirmation.
+        The home page can flash up before Trophy Road slides over it.
+        """
+        start = time.monotonic()
+        deadline = start + timeout_s
+        previous, since, last_tap = "", start, float("-inf")
+        attempts: dict[str, int] = {}
+        next_recovery = start + 12.0
+        search_start = None
+        shot = None
+        while time.monotonic() < deadline or search_start is not None:
+            if _FINISH["asked"]:
+                print("[AUTO-UI] Stop after this match: no new battle", flush=True)
+                return False
+            shot = self._screen()
+            kind = self._nulls_kind(shot) if shot is not None else "?"
+            now = time.monotonic()
+            if kind != previous:
+                previous, since = kind, now
+                print(f"[AUTO-UI] Null's +{now - start:.1f}s: {kind}", flush=True)
+            if kind == "searching":
+                if search_start is None:
+                    search_start = now
+                if now - search_start >= 1800:
+                    break
+            elif search_start is not None:
+                search_start = None
+                deadline = max(deadline, now + 30.0)
+            if kind in ("?", "searching"):
+                if self._in_battle():
+                    print("[AUTO-UI] Battle confirmed: game clock advancing", flush=True)
+                    return True
+                # Re-capture after the reader call: it can take several seconds
+                # outside a battle, and the screen may already have changed.
+                if kind == "?" and time.monotonic() >= next_recovery:
+                    self.recover_connection()
+                    next_recovery = time.monotonic() + 12.0
+                time.sleep(.35)
+                continue
+            if kind == "result":
+                # Remember friendlies across loading frames. Never queue a
+                # public match if a friend has not accepted Play Again.
+                self.friendly = self.friendly or self._fraction(
+                    shot, self.TROPHY_BOX, lambda r, g, b: 20 < r < 60 and 80 < g < 125 and 145 < b < 205) >= .85
+            if self.friendly and kind not in ("result", "popup", "result_emotes"):
+                time.sleep(.45)
+                continue
+            settle = 1.8 if kind == "combat" else .55
+            count = attempts.get(kind, 0)
+            if now - since >= settle and now - last_tap >= 2.5 and count < 4:
+                x, y = self.NULLS_BUTTONS[kind]
+                x, y = round(x * shot[0] / 900), round(y * shot[1] / 2000)
+                attempts[kind] = count + 1
+                print(f"[AUTO-UI] Null's tap {kind} ({x}, {y}) [{count + 1}/4]", flush=True)
+                self._tap(x, y)
+                last_tap = time.monotonic()
+            time.sleep(.32)
+        saved = self._save_unknown(shot) if shot is not None else ""
+        print(f"[AUTO-UI] No battle confirmed, last screen={previous}, taps={attempts}, picture={saved}", flush=True)
+        return False
+
     def start_first_match(self, wait_s: float = 12.0) -> bool:
         """PLAY was pressed with no battle on: start one from the home page or from an end screen.
         The page can be any page here, the shop too: only these two are touched, once recognised."""
+        if self.nulls_ui:
+            return self._start_nulls_battle(timeout_s=max(65.0, wait_s))
         if self._in_battle():
             return True
         deadline = time.monotonic() + wait_s
@@ -2918,6 +3131,8 @@ class MatchAutomator:
                 return True
             if kind == "popup":
                 self._close_popup()
+            elif kind == "close_x":
+                self._close_x()
             elif kind == "trophy_ok":
                 self._tap_trophy_ok()
             elif (kind == "result" or (kind == "ok" and self._friendly_result())
@@ -2927,6 +3142,13 @@ class MatchAutomator:
             elif kind == "?" and self._close_reward():
                 deadline = time.monotonic() + wait_s
             time.sleep(0.7)
+        # PLAY may have been pressed while MuMu was on Collection, Emotes, or
+        # another home sub-page. Select the Battle tab once before giving up.
+        if self._bottom_tabs_visible() and self._tap_battle_tab():
+            kind = self._screen_kind()
+            if kind == "combat" and self._on_home():
+                print("[AUTO-UI] Battle page restored", flush=True)
+                return self.quick_rematch()
         print("[AUTO-UI] Home page not recognised: nothing tapped. Open it and press Battle, the AI then plays",
               flush=True)
         return False
@@ -2955,7 +3177,7 @@ class MatchAutomator:
         self._unknown_since = None
         deadline = time.monotonic() + screen_s
         kind = self._screen_kind()
-        while kind in ("?", "trophy_ok", "popup"):
+        while kind in ("?", "trophy_ok", "popup", "close_x"):
             if self._in_battle():
                 return True
             if time.monotonic() >= deadline:
@@ -2966,6 +3188,9 @@ class MatchAutomator:
             elif kind == "popup":
                 self._close_popup()
                 time.sleep(1.0)
+            elif kind == "close_x":
+                self._close_x()
+                time.sleep(0.8)
             elif self._close_reward():
                 deadline = max(deadline, time.monotonic() + screen_s)
             else:
@@ -2994,12 +3219,8 @@ class MatchAutomator:
             time.sleep(1.0)
             wait_s = ranked_wait_s
 
-        # The other way out of an end screen where Play Again does nothing: its OK button, a little to the right of its
-        # middle, where the Cancel button of a search that has just started cannot be hit.
-        lx, ly = self.geometry.ui.get("result_ok", (int(round(w * 0.656)), int(round(h * 0.826))))
-        lx += int(round(w * 0.055))
-        leave_taps = 0
-        replay_taps = ok_taps = combat_taps = trophy_taps = popup_taps = 0
+        replay_taps = ok_taps = combat_taps = trophy_taps = popup_taps = close_x_taps = 0
+        battle_tab_tapped = False
         last_tap = 0.0
         deadline = time.monotonic() + wait_s
         while time.monotonic() < deadline:
@@ -3016,17 +3237,6 @@ class MatchAutomator:
                     print(f"[AUTO-UI] {mode_label}: tapping Play Again ({replay_taps}/3)", flush=True)
                     self._tap(px, py)
                     last_tap = now
-                elif replay_taps >= 3 and leave_taps < 2 and not self.friendly and now - last_tap >= 6.0:
-                    # Seen on Null's Royale (2026-12-27), see Touch.raw_tap: the taps on this button had no effect.
-                    leave_taps += 1
-                    shot = self._screen()
-                    saved = self._save_unknown(shot) if shot is not None else ""
-                    print("[AUTO-UI] Play Again does nothing: going through OK, then Battle"
-                          + (f" (picture kept: {saved})" if saved else ""), flush=True)
-                    self._tap(lx, ly)
-                    last_tap = now
-                    self._unknown_left = 8
-                    deadline = max(deadline, now + wait_s)
             elif kind == "ok" and not self.friendly:
                 if ok_taps < 3 and (not ok_taps or now - last_tap >= 2.5):
                     ok_taps += 1
@@ -3036,9 +3246,7 @@ class MatchAutomator:
                     if ok_taps == 1:
                         self._unknown_left = 8
             elif kind == "combat" and not self.friendly:
-                if leave_taps and not self._on_home():
-                    pass                      # the page of a challenge or an event: its button could cost an entry
-                elif combat_taps < 3 and (now - last_tap >= (2.5 if combat_taps else 1.0)):
+                if combat_taps < 3 and (not combat_taps or now - last_tap >= 2.5):
                     combat_taps += 1
                     print(f"[AUTO-UI] {mode_label}: tapping Battle ({combat_taps}/3)", flush=True)
                     self._tap(cx, cy)
@@ -3056,12 +3264,22 @@ class MatchAutomator:
                     popup_taps += 1
                     self._close_popup()
                     last_tap = now
+            elif kind == "close_x":
+                if close_x_taps < 3 and now - last_tap >= 0.8:
+                    close_x_taps += 1
+                    self._close_x()
+                    last_tap = now
             elif kind == "?":
                 if self._close_reward():
                     deadline = max(deadline, time.monotonic() + wait_s)      # opening a chest does not use up the time
                     self._unknown_since = None
-                elif not combat_taps and (leave_taps or not replay_taps) and self._pass_unknown():   # else it is loading
+                elif not combat_taps and not replay_taps and self._pass_unknown():       # else the battle is loading
                     deadline = max(deadline, time.monotonic() + wait_s)
+                elif (not battle_tab_tapped and self._unknown_left <= 0
+                      and self._bottom_tabs_visible()):
+                    battle_tab_tapped = True
+                    if self._tap_battle_tab():
+                        deadline = max(deadline, time.monotonic() + wait_s)
             time.sleep(poll_s)
         if self.friendly:
             print("[AUTO-UI] The friend has not accepted yet", flush=True)
@@ -3071,6 +3289,8 @@ class MatchAutomator:
         shot = self._screen()
         if shot is None:
             return "?"
+        if self.nulls_ui:
+            return self._nulls_kind(shot)
         blue = self._fraction(shot, self.OK_BOX, lambda r, g, b: b > 200 and r < 140 and 120 < g < 215)
         yellow = self._fraction(shot, self.COMBAT_BOX, lambda r, g, b: r > 225 and 150 < g < 215 and b < 70)
         replay = self._fraction(shot, self.REPLAY_BOX, lambda r, g, b: r > 225 and 150 < g < 215 and b < 70)
@@ -3089,6 +3309,18 @@ class MatchAutomator:
             return "trophy_ok"
         if blue >= 0.35:
             return "ok"
+        red_close = self._fraction(
+            shot,
+            self.CLOSE_X_BOX,
+            lambda r, g, b: r > 180 and g < 105 and b < 130,
+        )
+        white_close = self._fraction(
+            shot,
+            self.CLOSE_X_BOX,
+            lambda r, g, b: r > 220 and g > 220 and b > 220,
+        )
+        if red_close >= 0.12 and white_close >= 0.015:
+            return "close_x"
         return "?"
 
     def wait_search(self, max_s: float = 1800.0) -> bool:
@@ -3125,6 +3357,9 @@ class MatchAutomator:
             elif kind == "popup":
                 self._close_popup()
                 time.sleep(1.5)
+            elif kind == "close_x":
+                self._close_x()
+                time.sleep(1.0)
             elif kind == "result":
                 time.sleep(1.5)   # Rejouer deja touche : l'adversaire n'a pas encore accepte, ne rien toucher
             elif kind == "combat":
@@ -3157,6 +3392,9 @@ class MatchAutomator:
             self.gem_restarts_used += 1
             self.consecutive_losses = 0
 
+        if self.nulls_ui:
+            return self._start_nulls_battle()
+
         tap_again = True
         if known_end:
             self._unknown_left = 0                # given again by the OK of this end screen
@@ -3173,7 +3411,7 @@ class MatchAutomator:
             self.quick_rematch()
             self.friendly = True
             return True
-        elif self.probe is not None and self._screen_kind() in ("result", "ok", "combat", "popup"):
+        elif self.probe is not None and self._screen_kind() in ("result", "ok", "combat", "popup", "close_x"):
             # Retry or startup on a recognised end/lobby screen: use the same verified fast rematch path.
             self.quick_rematch()
             return True
@@ -3190,6 +3428,9 @@ class MatchAutomator:
         if not known_end and self._screen_kind() != "result":
             if self._in_battle() or self._ok_then_combat():
                 return True
+            if self._bottom_tabs_visible() and self._tap_battle_tab():
+                if self._in_battle() or self._ok_then_combat(timeout_s=15.0):
+                    return True
             self.recover_connection()
             print("[AUTO-UI] Screen not recognised: nothing tapped", flush=True)
             return True                       # wait_new_battle watches for a battle, then this is tried again
@@ -3963,10 +4204,6 @@ def run_single_match(
     if getattr(loaded, "is_sfnet", False):
         from sfnet_adapter import SfNetSession
         session = SfNetSession(loaded, owner=owner)
-    elif getattr(loaded, "is_mastermind", False):
-        from mastermind_adapter import MastermindSession
-        session = MastermindSession(loaded, owner=owner)      # its author's own draw: the mode switch does not apply
-        session._track_actions = session._track_actions and not (args.observe_only or touch.dry_run)
     elif getattr(loaded, "is_golemsmash", False):
         from golemsmash_adapter import GolemSmashSession
         # GolemSmash tire ses actions comme le bot.py de son auteur (temperature 0.25).
@@ -4201,8 +4438,7 @@ def run_single_match(
             raw, seen = plain_observe()
             timing["early"] = tick_pacer.saw(int(seen.tick), timing["read_start"], timing["read_s"])
             return raw, seen
-    # Mastermind reads the board like GolemSmash, but its memory counts in steps of 5 ticks: no decision in between.
-    gs_wake = gs_model and not getattr(loaded, "is_mastermind", False) and os.environ.get("LIGHT_GS_BP_WAKE", "1") != "0"
+    gs_wake = gs_model and os.environ.get("LIGHT_GS_BP_WAKE", "1") != "0"
     gs_rate, gs_prev = 1.0 / 56.0, None      # elixir per tick, last (tick, elixir)
     # GolemSmash: handle periodic checks between decisions.
     def check_live_status():
@@ -4509,9 +4745,12 @@ def run_single_match(
                     record["p_ability"] = round(float(_viz["ability_prob"]), 3)
                 if _viz.get("ability_prob_native") is not None:
                     record["p_ability_native"] = round(float(_viz["ability_prob_native"]), 4)
-                for _k in ("ab_seen", "ab_legal", "ab_sources"):
+                for _k in ("ab_seen", "ab_legal", "ab_sources", "native_hand_max", "eff_elixir"):
                     if _viz.get(_k) is not None:
-                        record[_k] = int(_viz[_k])
+                        record[_k] = (int(_viz[_k]) if _k in ("ab_seen", "ab_legal", "ab_sources")
+                                      else round(float(_viz[_k]), 6))
+                if _viz.get("ab_hero_seen") is not None:
+                    record["ab_hero_seen"] = bool(_viz["ab_hero_seen"])
             except Exception:
                 pass
             step_s = time.monotonic() - loop_t0
@@ -4759,7 +4998,6 @@ def _load_model_raw(checkpoint, device: str):
     from buttercup_adapter import is_buttercup_checkpoint, load_buttercup_checkpoint
     from cr_rl_adapter import is_cr_rl_checkpoint, load_cr_rl_checkpoint
     from golemsmash_adapter import is_golemsmash_checkpoint, load_golemsmash
-    from mastermind_adapter import is_mastermind_checkpoint, load_mastermind
     from planc_adapter import is_planc_checkpoint, load_planc
     try:
         from sfnet_adapter import is_sfnet_checkpoint, load_sfnet
@@ -4772,11 +5010,6 @@ def _load_model_raw(checkpoint, device: str):
             raise BridgeError(str(error)) from error
     elif is_golemsmash_checkpoint(checkpoint):
         loaded = load_golemsmash(checkpoint, device=device)
-    elif is_mastermind_checkpoint(checkpoint):
-        try:
-            loaded = load_mastermind(checkpoint, device=device)
-        except FileNotFoundError as error:       # third_party/mastermind is missing
-            raise BridgeError(str(error)) from error
     elif is_buttercup_checkpoint(checkpoint):
         loaded = load_buttercup_checkpoint(checkpoint, device=device)
     elif is_planc_checkpoint(checkpoint):
@@ -4901,7 +5134,7 @@ def run(args: argparse.Namespace) -> dict:
         print(f"probe attested: {identity['attestation'].get('libg_build_id')} (device={args.device})", flush=True)
 
     loaded = _load_model(args.checkpoint, args.device)
-    if getattr(loaded, "is_golemsmash", False) and not getattr(loaded, "is_mastermind", False):
+    if getattr(loaded, "is_golemsmash", False):
         os.environ["LIGHT_HUMAN_TOUCH"] = "0"      # GolemSmash: plain taps from the start, with root (the tap tool never enters its humanized mode) and in Rootless
         if use_rootless and not args.observe_only and _gs_needs_root(getattr(loaded, "checkpoint_sha256", None)):
             raise BridgeError(GS_ROOT_TEXT)
@@ -4935,7 +5168,7 @@ def run(args: argparse.Namespace) -> dict:
     if not use_rootless:
         touch = Touch(args.adb, args.serial, geometry, dry_run=args.observe_only)
     automator = MatchAutomator(touch, geometry, max_gem_restarts=args.max_gem_restarts, probe=probe,
-                               loss_limit=getattr(args, "stop_after_losses", 3))
+                               loss_limit=getattr(args, "stop_after_losses", 3), nulls_ui=_is_nulls_probe(args))
 
     rating = None
     if getattr(args, "rating_rules", ""):
@@ -4959,7 +5192,10 @@ def run(args: argparse.Namespace) -> dict:
     _tee_stdout(Path(base_dir) / "bridge.log")
     failures = 0
     if getattr(args, "start_battle", False) and not args.observe_only:
-        automator.start_first_match()
+        if not automator.start_first_match() and _is_nulls_probe(args):
+            print("AUTO STOP: first battle not confirmed. Check the last [AUTO-UI] screen.", flush=True)
+            touch.close()
+            return {"matches": []}
     elif args.auto_ui and not args.observe_only and total_matches > 1 and not automator._in_battle()             and automator._screen_kind() == "result":
         # Light lance pendant que l'ecran de fin (Rejouer / OK) est affiche : rien ne demarrerait sinon.
         print("[AUTO-UI] End screen at start: tapping Play Again", flush=True)
@@ -5035,26 +5271,22 @@ def run(args: argparse.Namespace) -> dict:
                     automator.dismiss_result_screen()
                 if not automator.start_next_match(last_won=res.get("won"), known_end=bool(res.get("terminated"))):
                     break
+                if _is_nulls_probe(args):   # the Null's menu loop already verified an advancing game clock
+                    continue
                 # Rejouer peut ne pas prendre (popup, animation, ami qui n'a pas encore accepte) : on retente.
                 started = automator.wait_new_battle(45.0)
                 if not started and automator._screen_kind() == "searching":
                     started = automator.wait_search()
-                # About 15 minutes for a game or a server that hangs: a battle that starts after the bot has given up
-                # is played by nobody, and lost. A friend is not asked more than before.
-                tries = 3 if automator.friendly is True else 12
-                for attempt in range(tries):
-                    if started or _FINISH["asked"]:
+                for attempt in range(3):
+                    if started:
                         break
-                    print(f"[AUTO-UI] No new battle, retry {attempt + 1}/{tries}...", flush=True)
+                    print(f"[AUTO-UI] No new battle, retry {attempt + 1}/3...", flush=True)
                     automator.start_next_match(last_won=None)
                     started = automator.wait_new_battle(60.0)
                     if not started and automator._screen_kind() == "searching":
                         started = automator.wait_search()
-                if not started and _FINISH["asked"]:
-                    print("[AUTO-UI] Stop after this match: no new battle", flush=True)
-                    break
                 if not started:
-                    print(f"AUTO STOP: could not start a new battle after {tries + 1} tries "
+                    print("AUTO STOP: could not start a new battle after 4 tries "
                           f"({match_idx + 1}/{total_matches} matches played)", flush=True)
                     break
     finally:
@@ -5109,6 +5341,9 @@ def _raise_priority(level: int = 0x00008000) -> bool:
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    if not _acquire_bridge_mutex(args.serial):
+        print(f"STOP: another Light AI bridge already controls {args.serial}", flush=True)
+        return 2
     _raise_priority()
     try:
         run(args)
@@ -5124,3 +5359,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

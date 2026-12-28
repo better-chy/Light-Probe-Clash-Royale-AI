@@ -6,6 +6,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
 import sys
 import time
 from dataclasses import dataclass
@@ -226,6 +227,7 @@ class CrRlSession:
         import random as _random
         self._rng = _random.Random()
         self.native_ability_draws = 0
+        self.ability_diag = os.environ.get("LIGHT_ABILITY_DIAG", "0") == "1"
 
     def start_episode(self, obs: Any, initial_elixir: dict[int, float] | None = None) -> None:
         H = self.net.H
@@ -266,7 +268,9 @@ class CrRlSession:
         import name_maps
 
         nm = name_maps.entity_unit_name(entity) or ""
-        for cand in (nm, nm.split("_")[0] if nm else ""):
+        raw_candidates = (nm, nm.split("_")[0] if nm else "")
+        candidates = tuple(name_maps.UNIT_VOCAB_ALIASES.get(cand, cand) for cand in raw_candidates)
+        for cand in candidates:
             if cand and cand in self.uvoc:
                 return self.uvoc[cand], nm
         card = name_maps.entity_card_name(entity) or ""
@@ -418,6 +422,17 @@ class CrRlSession:
             abil.append((int(src), ab, ok, cost))
         abil = abil[:K]
         abilities_by_src = {a[0]: (a[2], a[3]) for a in abil}
+
+        # Keep a narrow diagnostic for the reported ElectroWizardHero path.
+        # It is read-only and does not alter the observation or action mask.
+        import name_maps
+        ability_unit_names = []
+        for src, _ab, _ok, _cost in abil:
+            entity = next((e for e in (getattr(obs, "entities", ()) or ())
+                           if int(getattr(e, "entity_id", 0) or 0) == int(src)), None)
+            ability_unit_names.append(name_maps.entity_unit_name(entity) if entity is not None else "")
+        hero_seen = any("ElectroWizard" in str(nm or "") and "Hero" in str(nm or "")
+                        for nm in ability_unit_names)
 
         units, statuses = self._build_units(obs, abilities_by_src)
         max_units = int(oc.get("max_units", 128))
@@ -662,6 +677,9 @@ class CrRlSession:
             "ab_seen": len(abil),
             "ab_native_draws": self.native_ability_draws,
             "ability_prob_native": float(sum(native_probs[5:])) if len(native_probs) > 5 else 0.0,
+            "native_hand_max": float(max(native_probs[1:5])) if len(native_probs) >= 5 else 0.0,
+            "eff_elixir": round(eff_elixir, 3),
+            "ab_hero_seen": bool(hero_seen),
             "ab_legal": sum(1 for a in abil if a[2]),
             "ab_sources": len(legal_src),
             "slots": [
@@ -674,5 +692,17 @@ class CrRlSession:
                 for k in range(4)
             ],
         }
+        if self.ability_diag and (hero_seen or abil):
+            print("[ABILITY-DIAG] " + json.dumps({
+                "ab_seen": len(abil),
+                "ab_legal": sum(1 for a in abil if a[2]),
+                "ab_sources": len(legal_src),
+                "eff_elixir": round(eff_elixir, 3),
+                "native_probs_ability": round(float(sum(native_probs[5:])), 6) if len(native_probs) > 5 else 0.0,
+                "native_hand_max": round(float(max(native_probs[1:5])), 6) if len(native_probs) >= 5 else 0.0,
+                "hero_seen": bool(hero_seen),
+                "unit_names": ability_unit_names,
+            }, ensure_ascii=False), flush=True)
         ms = (time.monotonic() - t0) * 1000.0
         return SimpleNamespace(inference_ms=ms, decoded=SimpleNamespace(actions=actions), viz=viz)
+

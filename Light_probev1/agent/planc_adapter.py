@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -109,21 +110,53 @@ class _PlanCNet:
 
 class PlanCSession(CrRlSession):
     def __init__(self, loaded: PlanCLoaded, owner: int, sample: bool = True, temperature: float = 1.0) -> None:
-        super().__init__(loaded, owner=owner, sample=True, temperature=1.0)   # the author's setting, whatever the mode
+        # Keep the author's defaults while allowing callers to select the same
+        # sampling mode as the base adapter.  The ability fallback below is
+        # independent of this choice and remains enabled by default.
+        super().__init__(loaded, owner=owner, sample=sample, temperature=temperature)
         self.net = _PlanCNet(loaded.model)
         self.keys = PLANC_KEYS
         self.act_draws = 0
         self.game_mask_used = 0
+        # Plan C historically selected the best hand card after its play/no-op
+        # draw. This switch restores the base adapter's native-probability
+        # ability fallback without changing the 0.25 s decision cadence.
+        self.planc_native_ability_draw = os.environ.get("LIGHT_PLANC_NATIVE_ABILITY_DRAW", "1") != "0"
 
     def _pick_card(self, pol_masked: torch.Tensor) -> int:
         """When: play with the model's own chance of playing (its timing, sampled every 0.25 s).
-        What: then its best option among the legal cards and abilities (never a low-rated card)."""
+        What: then its best legal card, with the model's native ability draw preserved."""
         probs = torch.softmax(pol_masked.float(), dim=-1)[0]
         p_act = float(probs[1:].sum())
-        if p_act <= 0.0 or torch.rand(()).item() >= p_act:
+        draw = getattr(getattr(self, "_rng", None), "random", None)
+        random_draw = draw if draw is not None else (lambda: float(torch.rand(()).item()))
+        if p_act <= 0.0 or random_draw() >= p_act:
             return 0
         self.act_draws += 1
-        return 1 + int(pol_masked[0, 1:].argmax().item())
+        sel = 1 + int(pol_masked[0, 1:].argmax().item())
+
+        # Keep card selection deterministic as authored, but do not let that
+        # argmax permanently suppress an otherwise legal hero ability. This is
+        # the same native-probability fallback used by CrRlSession.decide.
+        if getattr(self, "planc_native_ability_draw", True) and sel < 5 and probs.numel() > 5:
+            # Keep the original policy-slot index alongside each probability.
+            # Filtering first and then returning ``5 + list_index`` would shift
+            # ability slots whenever an earlier ability is masked or absent.
+            ab_slots = [(k, float(probs[k])) for k in range(5, probs.numel())
+                        if float(probs[k]) > 0.0]
+            ab_probs = [probability for _slot, probability in ab_slots]
+            total = sum(ab_probs)
+            if total > 0.0 and random_draw() < total:
+                r = random_draw() * total
+                chosen_slot = ab_slots[-1][0]
+                for (slot, probability) in ab_slots:
+                    r -= probability
+                    if r <= 0.0:
+                        chosen_slot = slot
+                        break
+                self.native_ability_draws = getattr(self, "native_ability_draws", 0) + 1
+                return chosen_slot
+        return sel
 
     def _legal_cells(self, obs: Any, hand_slot: int, author_mask: np.ndarray) -> np.ndarray:
         """The game's own legal tiles for this card (from the reader), turned into the model's view.
@@ -147,3 +180,4 @@ class PlanCSession(CrRlSession):
     def _pick_cell(self, place: torch.Tensor) -> int:
         """The model's best legal tile for the chosen card."""
         return int(place.argmax(dim=-1).item())
+
