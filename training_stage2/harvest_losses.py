@@ -54,7 +54,7 @@ def key(d):
 
 
 def resolve(deck, mapping):
-    # v1 stores raw global IDs as card:<integer>, never network embedding IDs.
+    # Accept legacy exports with raw global IDs as well as the frozen names.
     def name(c):
         return mapping[int(c[5:])] if c.startswith('card:') else c
     result = dict(cards=[name(c) for c in deck['cards']],
@@ -113,7 +113,7 @@ def freeze(path, pairs, version):
 def exam_games(path, pairs=None):
     d = json.loads(path.read_text())
     lookup = names()
-    games = {}
+    games, fixtures = {}, {}
     if not d['frozen'] or d['model'] != MODEL:
         raise ValueError('unexpected frozen set')
     for row in d['games']:
@@ -125,6 +125,9 @@ def exam_games(path, pairs=None):
             raise ValueError(f'frame mismatch {mid}')
         if (mid,side) in games:
             raise ValueError('duplicate exam pair')
+        fixture = (row['seed'], decks)
+        if fixtures.setdefault(mid, fixture) != fixture:
+            raise ValueError('side swap changed seed or decks')
         games[mid,side] = dict(entry=mid, cand_seat=side, seed=row['seed'], opp=dict(**decks[1], tower=TOWER))
     if len(games) != 2*d['loss_count'] or any((mid,1-s) not in games for mid,s in games):
         raise ValueError('incomplete exam pairs')
@@ -142,7 +145,8 @@ def pool(pairs):
         k = key(d)
         if k not in pain and k != key(own) and len(k[0]) == len(set(k[0])) == 8:
             base.setdefault(k, dict(d, src='base', weight=1))
-    # Frozen u280 on the mirror and the highest-frequency non-overlapping author decks.
+    # Keep mirrors in the snapshot layer even if a future loss is a mirror.
+    pain.pop(key(own), None)
     ranked = sorted(json.loads((DATA/'deck_pool_v2.json').read_text())['decks'],
                     key=lambda x: -x['weight'])
     strong = [own]
@@ -161,6 +165,8 @@ def main():
     ap.add_argument('--version', type=int, default=1)
     ap.add_argument('--out-dir', type=Path, default=DATA)
     args = ap.parse_args()
+    if args.version < 1:
+        ap.error("version must be positive")
     dest = args.out_dir
     dest.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(args.db.resolve().as_uri()+'?mode=ro', uri=True)
@@ -177,8 +183,8 @@ def main():
     out = dict(losses=list(pairs), rejected=reject, exam_games=len(games),
                roles=Counter(v for _,d in pairs.values() for v in d['forms'].values()),
                decks=Counter(d['src'] for d in mixed['decks']))
-    dump(dest/'deck_pool_stage2_v1.json', mixed)
-    dump(dest/'harvest_losses_report_v1.json', out)
+    dump(dest/f'deck_pool_stage2_v{args.version}.json', mixed)
+    dump(dest/f'harvest_losses_report_v{args.version}.json', out)
     print(out)
 
 

@@ -25,6 +25,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("config")
 ap.add_argument("name")
 ap.add_argument("--max-updates", type=int, default=0)
+ap.add_argument("--profile-only", action="store_true",
+                help="one frozen batch with backward, no optimizer steps or checkpoints")
 ap.add_argument("--max-hours", type=float, default=0.0)
 ap.add_argument("--actors", type=int, default=-1)
 ap.add_argument("--init-model", default=None, help="continue from this saved model (KL anchor and league 'orig' stay the original)")
@@ -37,7 +39,9 @@ configure_java()
 BASE = settings(args.config)
 if not args.name.replace("_", "").replace("-", "").isalnum():
     sys.exit("invalid run name")
-if not (1 <= args.max_updates <= 5) or args.init_model:
+if args.profile_only and (args.max_updates or args.start_update or args.start_step):
+    sys.exit("profiling requires zero updates")
+if (not args.profile_only and not 1 <= args.max_updates <= 5) or args.init_model:
     sys.exit("Milestone 1 is restricted to 1-5 updates from u280")
 RUN = os.path.join(BASE["paths"]["runs"], args.name)
 if os.path.exists(RUN):
@@ -73,7 +77,7 @@ CFG = json.loads(json.dumps(BASE))
 CFG["paths"].update(agent=os.path.join(RUN, "code/Light_probev1/agent"), trainer=os.path.join(RUN, "code/trainer"),
                     work=os.path.join(RUN, "code/work"), shm=SHM,
                     deck_pool=os.path.join(RUN, "code/trainer", BASE["paths"]["deck_pool_rel"]))
-CFG["run"] = dict(name=args.name, started=time.strftime("%Y-%m-%d %H:%M:%S"), max_updates=args.max_updates,
+CFG["run"] = dict(name=args.name, started=time.strftime("%Y-%m-%d %H:%M:%S"), max_updates=args.max_updates, profile_only=args.profile_only,
                   max_hours=args.max_hours, init_model=args.init_model, start_step=args.start_step, start_update=args.start_update)
 if args.actors >= 0:
     CFG["actor"]["n_actors"] = args.actors
@@ -238,9 +242,17 @@ def main():
             busy = os.path.join(SHM, "LEARNING")                        # workers on this card pause while it exists
             open(busy, "w").close()
             try:
-                logs = learner.train_on(D)
+                logs = learner.train_on(D, profile_only=args.profile_only)
             finally:
                 os.remove(busy)
+            if args.profile_only:
+                assert learner.update == 0 and learner.step == 0
+                for key, value in net.state_dict().items():
+                    if not torch.equal(value, ema[key]):
+                        raise RuntimeError(f"frozen parameter changed: {key}")
+                say("frozen profile complete", json.dumps(logs))
+                stop_reason = "frozen profile, zero optimizer steps (normal end)"
+                break
             t_train = time.time() - t0
             with torch.no_grad():
                 for k, v in net.state_dict().items():

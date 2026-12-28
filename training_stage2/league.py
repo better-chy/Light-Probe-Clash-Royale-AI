@@ -3,8 +3,8 @@
   - who plays the other seat: the current policy (self-play) with probability opponents["self"] (0.8), else a
     frozen snapshot chosen by PFSP, weight (1 - win rate vs it)^2 (decayed counts, 50% prior). The original
     Plan C is a permanent snapshot; a new snapshot every snapshot_every_steps, at most max_snapshots kept.
-  - which deck the other seat plays: a source (author / user / losses, by source_mix), then a deck by its weight;
-    deck PFSP (lambda = deck_pfsp, author 0.5): half by that base chance, half tilted to decks the model loses to.
+  - deck PFSP tilts the base chance towards tough matches within each source.
+    Snapshot decks always face a frozen opponent.
   - our seat: always the user's Furnace deck; seat (bottom/top) drawn 50/50 every match.
 The learner owns League (stats) and writes league.json each update; actors read it and draw episodes.
 """
@@ -19,7 +19,8 @@ from frames import FURNACE, FURNACE_FORMS
 def load_pool(path, equal=False):
     """-> decks, base chance per deck. equal=True: every deck the same base chance (user's choice 2026-12-17);
     otherwise the pool file's source_mix x deck weight."""
-    d = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8") as f:
+        d = json.load(f)
     decks = d["decks"]
     if equal:
         return decks, np.full(len(decks), 1.0 / len(decks))
@@ -32,10 +33,37 @@ def load_pool(path, equal=False):
     return decks, base / base.sum()
 
 
+def capped_share(weights, share, cap):
+    """Distribute one source's share, redistributing excess proportionally."""
+    w = np.asarray(weights, dtype=float)
+    if cap * len(w) + 1e-12 < share or not np.all(np.isfinite(w) & (w > 0)):
+        raise ValueError("infeasible pool cap or invalid deck weights")
+    out = np.zeros_like(w)
+    free = np.ones(len(w), dtype=bool)
+    while free.any():
+        out[free] = w[free] * ((share - out[~free].sum()) / w[free].sum())
+        over = free & (out > cap)
+        if not over.any():
+            break
+        out[over] = cap
+        free[over] = False
+    return out
+
+
 class League:
     def __init__(self, cfg, run_dir, pool_path, orig_path, state=None):
         self.cfg, self.run = cfg, run_dir
         self.decks, self.base = load_pool(pool_path, equal=bool(cfg.get("equal_decks", False)))
+        with open(pool_path, encoding="utf8") as f:
+            pool = json.load(f)
+        self.cap = float(pool.get("max_exact_deck_fraction", 1.0))
+        self.mix = pool["source_mix"]
+        if self.cap < 1:
+            from harvest_losses import key
+            if len(set(map(key, self.decks))) != len(self.decks):
+                raise ValueError("duplicate deck bypasses per-deck cap")
+            if cfg.get("equal_decks") or cfg.get("deck_rotation"):
+                raise ValueError("uniform rotation bypasses the configured source mix")
         n = len(self.decks)
         st = state or {}
         # permanent opponents: the original, plus the models listed in the config ("anchors": id -> file)
@@ -64,7 +92,11 @@ class League:
         k = 5.0                                                        # shrink each deck's rate toward the mean
         wr = (self.deck_w + k * mean) / (self.deck_n + k)
         tilt = self.base * ((1.0 - wr) ** 2 + 0.05)
-        p = (1 - lam) * self.base + lam * tilt / tilt.sum()
+        p = np.zeros_like(self.base)
+        for src, share in self.mix.items():
+            idx = [i for i, d in enumerate(self.decks) if d["src"] == src]
+            w = (1 - lam) * self.base[idx] + lam * share * tilt[idx] / tilt[idx].sum()
+            p[idx] = capped_share(w, share, self.cap)
         return p / p.sum()
 
     def update(self, episodes):
@@ -140,6 +172,10 @@ def draw_episode(rng, league_pub, decks, rotation=None):
         p = np.asarray(league_pub["deck_probs"])
         di = int(rng.choice(len(p), p=p / p.sum()))
     dk = decks[di]
+    if dk["src"] == "snapshot" and opp == "cur":
+        hist = league_pub["hist"]
+        weights = np.array([h["w"] for h in hist])
+        opp = hist[int(rng.choice(len(hist), p=weights / weights.sum()))]["id"]
     side = [None, None]
     side[agent] = (list(FURNACE), dict(FURNACE_FORMS), "King_PrincessTowers")
     side[1 - agent] = (list(dk["cards"]), dict(dk["forms"]), dk["tower"])

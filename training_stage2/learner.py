@@ -248,7 +248,7 @@ class Learner:
         self.width = ent_width(D["obs"]["ent_num"])
         self.is_play = D["valid"] & (D["sel"] >= 1) & (D["sel"] <= 4)
 
-    def train_on(self, D):
+    def train_on(self, D, *, profile_only=False):
         pc, dev = self.pc, self.dev
         P = self.prepare(D)
         self._tables_for(D)
@@ -331,7 +331,7 @@ class Learner:
                 if not torch.isfinite(gn):
                     logs["nonfinite_grad"] = logs.get("nonfinite_grad", 0.0) + 1.0
                     self.net.zero_grad(set_to_none=True)
-                else:
+                elif not profile_only:
                     opt.step()
                 logs["grad_norm"] = logs.get("grad_norm", 0.0) + float(gn)
                 n_mb += 1
@@ -342,8 +342,9 @@ class Learner:
                     peak_gib=(torch.cuda.max_memory_allocated() / 2**30 if dev.type == "cuda" else 0.0),
                     max_units=float(ch_units.max()) if len(ch_units) else 0.0,
                     adv_raw_std=float(av.std()), ret_mean=float(ret[vmask].mean()))
-        self.step += int(vmask.sum())
-        self.update += 1
+        if not profile_only:
+            self.step += int(vmask.sum())
+            self.update += 1
         return logs
 
     def _micro(self, ch, L, obs, tens, legal_map, legal_all, refp_map, refp_all, h0_all, c0_all, warm):
