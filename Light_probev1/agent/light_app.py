@@ -26,6 +26,29 @@ FROZEN = getattr(sys, "frozen", False)
 
 # A windowed .exe has no console: give Python somewhere to write, and keep a crash log.
 _CRASH_LOG = None
+_APP_MUTEX = None
+
+
+def _acquire_app_mutex() -> bool:
+    """Allow only one Light AI window per Windows desktop session."""
+    global _APP_MUTEX
+    if os.name != "nt":
+        return True
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        create_mutex = k32.CreateMutexW
+        create_mutex.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+        create_mutex.restype = wintypes.HANDLE
+        handle = create_mutex(None, False, "Local\\LightAI_Main_SingleInstance")
+        if not handle:
+            return True
+        if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+            k32.CloseHandle(handle)
+            return False
+        _APP_MUTEX = handle
+        return True
+    except Exception:
+        return True
 
 
 def _setup_crash_log(agent_dir: Path) -> None:
@@ -1996,6 +2019,18 @@ def _free_port(preferred: int = 42001) -> int:
 
 def main() -> None:
     import webview
+
+    if not _acquire_app_mutex():
+        try:
+            ctypes.windll.user32.MessageBoxW(
+                0,
+                "Light AI 已经在运行。请使用现有窗口，避免两个窗口同时控制 MuMu。",
+                "Light AI",
+                0x40,
+            )
+        except Exception:
+            pass
+        return
 
     if _webview2_missing():
         import ctypes

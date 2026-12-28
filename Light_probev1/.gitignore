@@ -53,3 +53,7 @@ dist/
 # macOS
 .DS_Store
 __MACOSX/
+
+# Local rebuilt executables
+LightAI-*.exe
+LightAI-fixed.exe
