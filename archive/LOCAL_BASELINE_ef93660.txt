@@ -1,0 +1,4 @@
+Local baseline commit: ef936601a27b3b89fb6cea9eabb5dcdbdd0794cc
+Local source branch: archive/local-baseline-20261228
+Local repository baseline before changes: 03f54d671adc64cafb5dc69c78800f4fd0358b7d
+Archive note: the patch captures the local code changes. The rebuilt LightAI-fixed.exe, virtual environment, model files, recordings database, logs, launcher preferences, local account data, and the mojibake README.zh-CN.md were intentionally excluded.
