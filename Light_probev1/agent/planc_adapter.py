@@ -7,7 +7,7 @@ Observation: the encoders of the older cr-rl model (cr_rl_adapter.CrRlSession). 
   ent_combat [128, 30]  all zero: "unknown, use the unit's normal stats", as in its first training data.
   opp_cycle [8, 5]      all zero: "no cycle information".
 Decisions: one every 0.25 s, the LSTM state is kept during the match. Whether to play is drawn with the model's own
-probability (its timing); when it plays, it takes its best card or ability and its best legal tile.
+probability (its timing); abilities retain their native probability by default. Hand cards and tiles use argmax.
 """
 from __future__ import annotations
 
@@ -110,53 +110,36 @@ class _PlanCNet:
 
 class PlanCSession(CrRlSession):
     def __init__(self, loaded: PlanCLoaded, owner: int, sample: bool = True, temperature: float = 1.0) -> None:
-        # Keep the author's defaults while allowing callers to select the same
-        # sampling mode as the base adapter.  The ability fallback below is
-        # independent of this choice and remains enabled by default.
         super().__init__(loaded, owner=owner, sample=sample, temperature=temperature)
         self.net = _PlanCNet(loaded.model)
         self.keys = PLANC_KEYS
         self.act_draws = 0
         self.game_mask_used = 0
-        # Plan C historically selected the best hand card after its play/no-op
-        # draw. This switch restores the base adapter's native-probability
-        # ability fallback without changing the 0.25 s decision cadence.
         self.planc_native_ability_draw = os.environ.get("LIGHT_PLANC_NATIVE_ABILITY_DRAW", "1") != "0"
 
-    def _pick_card(self, pol_masked: torch.Tensor) -> int:
-        """When: play with the model's own chance of playing (its timing, sampled every 0.25 s).
-        What: then its best legal card, with the model's native ability draw preserved."""
-        probs = torch.softmax(pol_masked.float(), dim=-1)[0]
-        p_act = float(probs[1:].sum())
-        draw = getattr(getattr(self, "_rng", None), "random", None)
-        random_draw = draw if draw is not None else (lambda: float(torch.rand(()).item()))
-        if p_act <= 0.0 or random_draw() >= p_act:
+    def _pick_card(self, pol_masked: torch.Tensor, native_probs: list[float] | None = None) -> int:
+        """Partition one uniform draw into abilities, best hand card, and wait."""
+        if native_probs is None:
+            native_probs = torch.softmax(pol_masked.float(), dim=-1)[0].tolist()
+        p_act = sum(native_probs[1:])
+        if p_act <= 0.0:
+            return 0
+        draw = self._rng.random()
+        if draw >= p_act:
             return 0
         self.act_draws += 1
-        sel = 1 + int(pol_masked[0, 1:].argmax().item())
+        if not self.planc_native_ability_draw:
+            # Original Plan C: even an ability must win the non-wait argmax.
+            return 1 + int(pol_masked[0, 1:].argmax().item())
 
-        # Keep card selection deterministic as authored, but do not let that
-        # argmax permanently suppress an otherwise legal hero ability. This is
-        # the same native-probability fallback used by CrRlSession.decide.
-        if getattr(self, "planc_native_ability_draw", True) and sel < 5 and probs.numel() > 5:
-            # Keep the original policy-slot index alongside each probability.
-            # Filtering first and then returning ``5 + list_index`` would shift
-            # ability slots whenever an earlier ability is masked or absent.
-            ab_slots = [(k, float(probs[k])) for k in range(5, probs.numel())
-                        if float(probs[k]) > 0.0]
-            ab_probs = [probability for _slot, probability in ab_slots]
-            total = sum(ab_probs)
-            if total > 0.0 and random_draw() < total:
-                r = random_draw() * total
-                chosen_slot = ab_slots[-1][0]
-                for (slot, probability) in ab_slots:
-                    r -= probability
-                    if r <= 0.0:
-                        chosen_slot = slot
-                        break
-                self.native_ability_draws = getattr(self, "native_ability_draws", 0) + 1
-                return chosen_slot
-        return sel
+        # Use the same draw, still on [0, 1). Masked slots have zero width.
+        boundary = 0.0
+        for slot, prob in enumerate(native_probs[5:], start=5):
+            boundary += prob
+            if draw < boundary:
+                self.native_ability_draws += 1
+                return slot
+        return 1 + int(pol_masked[0, 1:5].argmax().item())
 
     def _legal_cells(self, obs: Any, hand_slot: int, author_mask: np.ndarray) -> np.ndarray:
         """The game's own legal tiles for this card (from the reader), turned into the model's view.
