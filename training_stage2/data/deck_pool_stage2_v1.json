@@ -15373,26 +15373,6 @@
   {
    "src": "base",
    "cards": [
-    "Clone",
-    "GiantSkeleton",
-    "Hunter",
-    "EliteArcher",
-    "Mirror",
-    "Monk",
-    "Tombstone",
-    "Zap"
-   ],
-   "forms": {
-    "Hunter": "evo",
-    "EliteArcher": "hero"
-   },
-   "tower": "King_KnifeTowers",
-   "weight": 1,
-   "user_row": 305
-  },
-  {
-   "src": "base",
-   "cards": [
     "ArcherQueen",
     "Arrows",
     "Assassin",
@@ -16002,22 +15982,6 @@
   {
    "src": "base",
    "cards": [
-    "Freeze",
-    "Heal",
-    "IceGolemite",
-    "Lightning",
-    "Mirror",
-    "Pekka",
-    "Rage",
-    "Snowball"
-   ],
-   "forms": {},
-   "tower": "King_PrincessTowers",
-   "weight": 1
-  },
-  {
-   "src": "base",
-   "cards": [
     "AngryBarbarians",
     "BarbLog",
     "Berserker",
@@ -16145,25 +16109,6 @@
    ],
    "forms": {
     "Knight": "evo",
-    "GoblinDrill": "evo"
-   },
-   "tower": "King_PrincessTowers",
-   "weight": 1
-  },
-  {
-   "src": "base",
-   "cards": [
-    "Bomber",
-    "DarkPrince",
-    "GoblinDrill",
-    "GoblinHut",
-    "Mirror",
-    "Poison",
-    "RageBarbarian",
-    "RoyalDelivery"
-   ],
-   "forms": {
-    "RageBarbarian": "evo",
     "GoblinDrill": "evo"
    },
    "tower": "King_PrincessTowers",
@@ -17057,25 +17002,6 @@
   {
    "src": "base",
    "cards": [
-    "Arrows",
-    "Fireball",
-    "Firecracker",
-    "MergeMaiden",
-    "MinionGiant",
-    "Mirror",
-    "RoyalRecruits",
-    "SkeletonArmy"
-   ],
-   "forms": {
-    "Firecracker": "evo",
-    "SkeletonArmy": "evo"
-   },
-   "tower": "King_PrincessTowers",
-   "weight": 1
-  },
-  {
-   "src": "base",
-   "cards": [
     "DarkPrince",
     "Giant",
     "MiniPekka",
@@ -17148,25 +17074,6 @@
     "Valkyrie": "evo",
     "SkeletonBalloon": "evo",
     "Goblins": "hero"
-   },
-   "tower": "King_PrincessTowers",
-   "weight": 1
-  },
-  {
-   "src": "base",
-   "cards": [
-    "AxeMan",
-    "Cannon",
-    "HogRider",
-    "Mirror",
-    "SkeletonBalloon",
-    "SkeletonWarriors",
-    "Tornado",
-    "Valkyrie"
-   ],
-   "forms": {
-    "Cannon": "evo",
-    "Valkyrie": "evo"
    },
    "tower": "King_PrincessTowers",
    "weight": 1

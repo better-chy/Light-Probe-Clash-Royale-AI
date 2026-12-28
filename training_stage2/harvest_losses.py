@@ -15,6 +15,8 @@ MODEL = 'Kylmaro-PlanC-u280.pt'
 OUR = ['FirespiritHut', 'ElectroWizard', 'GiantSkeleton', 'Assassin', 'RageBarbarian', 'BattleRam', 'Heal', 'Arrows']
 FORMS = {'FirespiritHut': 'evo', 'BattleRam': 'evo', 'ElectroWizard': 'hero'}
 TOWER = 'King_PrincessTowers'
+# Cards that trigger CRForge LadderEnv REFUSAL_NOT_MODELLED (verified via live play scan).
+UNSUPPORTED_CARDS = frozenset({'Mirror'})
 
 
 def names():
@@ -143,6 +145,8 @@ def pool(pairs):
     own = dict(cards=OUR, forms=FORMS, tower=TOWER, weight=1, src='snapshot')
     for d in json.loads((DATA/'deck_pool_v2.json').read_text())['decks']:
         k = key(d)
+        if UNSUPPORTED_CARDS.intersection(d['cards']):
+            continue
         if k not in pain and k != key(own) and len(k[0]) == len(set(k[0])) == 8:
             base.setdefault(k, dict(d, src='base', weight=1))
     # Keep mirrors in the snapshot layer even if a future loss is a mirror.

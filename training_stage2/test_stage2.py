@@ -64,6 +64,12 @@ class Stage2Tests(unittest.TestCase):
         pub = dict(opponents=dict(self=1.), hist=[dict(id="orig", w=1.)], deck_probs=[1.])
         self.assertEqual(draw_episode(np.random.default_rng(7), pub, [deck])["opp"], "orig")
 
+    def test_no_unsupported_cards_in_pool(self):
+        from harvest_losses import UNSUPPORTED_CARDS
+        pool = json.loads((DATA / "deck_pool_stage2_v1.json").read_text())
+        bad = [i for i, d in enumerate(pool["decks"]) if UNSUPPORTED_CARDS.intersection(d["cards"])]
+        self.assertEqual(bad, [])
+
     def test_gate0_marginals(self):
         lp = torch.tensor([[.5, .2, .1, 0., 0., .05, .15]]).log().expand(1000, -1)
         u = (torch.arange(1000) + .5) / 1000
