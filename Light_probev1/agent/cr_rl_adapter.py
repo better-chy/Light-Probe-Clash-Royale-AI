@@ -379,12 +379,28 @@ class CrRlSession:
         """Legal tiles [576] (view cells) for the chosen card: the author's placement table."""
         return author_mask
 
-    def _pick_card(self, pol_masked: torch.Tensor) -> int:
-        """0 wait, 1-4 hand, 5+ ability, from the masked logits [1, 5+K]."""
+    def _pick_card(self, pol_masked: torch.Tensor, native_probs: list[float] | None = None) -> int:
+        """CR-RL only. Plan C overrides the entire choice including ability sampling."""
         if self.sample:
             probs = torch.softmax(pol_masked / max(0.05, self.temperature), dim=-1)
-            return int(torch.multinomial(probs, 1).item())
-        return int(pol_masked.argmax(dim=-1).item())
+            sel = int(torch.multinomial(probs, 1).item())
+        else:
+            sel = int(pol_masked.argmax(dim=-1).item())
+
+        # Restore native ability odds for tempered CR-RL. Masked logits contribute zero.
+        tempered = not (self.sample and abs(self.temperature - 1.0) < 1e-6)
+        if tempered and sel < 5 and native_probs is not None:
+            total = sum(native_probs[5:])
+            if total > 0.0 and self._rng.random() < total:
+                r = self._rng.random() * total
+                for slot, prob in enumerate(native_probs[5:], start=5):
+                    if prob > 0.0:
+                        sel = slot
+                        r -= prob
+                        if r <= 0.0:
+                            break
+                self.native_ability_draws += 1
+        return sel
 
     def _pick_cell(self, place: torch.Tensor) -> int:
         """Tile (view cell 0..575) from the masked placement logits [576]."""
@@ -602,27 +618,9 @@ class CrRlSession:
             cm_t = torch.as_tensor(card_mask[None], device=self.dev)
             pol_masked = pol.masked_fill(~cm_t, -1e9)
             temp = max(0.05, self.temperature) if self.sample else 1.0
-            viz_probs = torch.softmax(pol_masked / temp, dim=-1)[0].detach().cpu().tolist()
-            native_probs = torch.softmax(pol_masked, dim=-1)[0].detach().cpu().tolist()  # temperature 1 (modele brut)
-            sel = self._pick_card(pol_masked)
-            # Capacite : la temperature basse (Hybride) ou le meilleur coup ecrasent sa probabilite
-            # a 0. On la tire donc avec la VRAIE probabilite du modele (temperature 1) ; les cartes et
-            # les positions gardent la temperature choisie. Rien n'est force : a 0 % elle ne sort jamais.
-            tempered = not (self.sample and abs(self.temperature - 1.0) < 1e-6)
-            if tempered and sel < 5 and len(native_probs) > 5:
-                ab_legal = [k for k in range(len(abil)) if 5 + k < len(card_mask) and card_mask[5 + k]]
-                p_ab = [float(native_probs[5 + k]) for k in ab_legal]
-                total = sum(p_ab)
-                if ab_legal and total > 0.0 and self._rng.random() < total:
-                    r = self._rng.random() * total
-                    pick = ab_legal[-1]
-                    for k, pk in zip(ab_legal, p_ab):
-                        r -= pk
-                        if r <= 0.0:
-                            pick = k
-                            break
-                    sel = 5 + pick
-                    self.native_ability_draws += 1
+            native_probs = torch.softmax(pol_masked, dim=-1)[0].detach().cpu().tolist()
+            viz_probs = native_probs if temp == 1.0 else torch.softmax(pol_masked / temp, dim=-1)[0].detach().cpu().tolist()
+            sel = self._pick_card(pol_masked, native_probs)
             if abil and not self._ability_seen:
                 self._ability_seen = True
                 print(f"ABILITY available (probe): source {abil[0][0]} | legal={abil[0][2]} | "

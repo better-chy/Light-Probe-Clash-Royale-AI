@@ -1,5 +1,8 @@
 """Plan C bridge and card forms. The parts that need a model file run only when one is in modele/ (or LIGHT_PLANC_MODEL)."""
 import os
+import random
+from collections import Counter
+from unittest.mock import Mock, patch
 import sys
 import unittest
 from pathlib import Path
@@ -27,7 +30,8 @@ class Choices(unittest.TestCase):
     def test_plays_at_its_own_rate_and_its_best_card(self):
         s = PlanCSession.__new__(PlanCSession)
         s.act_draws = 0
-        torch.manual_seed(1)
+        s._rng = random.Random(1)
+        s.planc_native_ability_draw = True
         picks = [s._pick_card(ODDS) for _ in range(20000)]
         self.assertAlmostEqual(sum(1 for p in picks if p) / len(picks), 0.03, delta=0.006)
         self.assertEqual({p for p in picks if p}, {2})
@@ -76,6 +80,60 @@ class Choices(unittest.TestCase):
         logits = torch.tensor([[0.0, 2.0, -3.0, -3.0, -3.0, -1e9, 1.5]])
         self.assertEqual(s._pick_card(logits), 6)
 
+    def test_native_marginals_and_legacy_argmax(self):
+        # 50% wait, 30% hand, 20% abilities, including an ability above every card.
+        logits = torch.log(torch.tensor([[.50, .06, .10, .09, .05, .13, .07]]))
+        for enabled in (True, False):
+            s = PlanCSession.__new__(PlanCSession)
+            s.planc_native_ability_draw = enabled
+            s.act_draws = s.native_ability_draws = 0
+            draws = iter((i + .5) / 1000 for i in range(1000))
+            s._rng = NS(random=draws.__next__)
+            counts = Counter(s._pick_card(logits) for _ in range(1000))
+            self.assertEqual(counts, {0: 500, 2: 300, 5: 130, 6: 70} if enabled else {0: 500, 5: 500})
+            self.assertEqual(s.act_draws, 500)
+            self.assertEqual(s.native_ability_draws, 200 if enabled else 0)
+
+    def test_decide_draws_once_in_hybrid_and_native_modes(self):
+        from cr_ai.config import _wrap
+        from cr_ai.env import masks
+        from planc_adapter import ENV_DEFAULTS
+
+        # Run the full decide path, with a legal hero and a masked second ability.
+        logits = torch.log(torch.tensor([[.5, .25, .05, .05, .05, .1, 1.]]))
+        net = NS(H=1, forward_policy=lambda o, state: ({"card": logits}, state),
+                 policy_logits=lambda x: x, place_logits=lambda out, sel: torch.zeros(1, 576))
+        flat, classes = masks.all_masks()
+        loaded = NS(model=net, device="cpu", place_flat=flat, card_cls=classes,
+                    cfg=_wrap(dict(env=ENV_DEFAULTS, obs={}, model={})))
+        ab = NS(source_entity=123, elixir_cost=2, available=True, ability_id="ElectroWizardHero_Ability")
+        hand = (26000001, 26000000, 28000000, 28000008)
+        me = NS(owner=0, elixir=9, hand=hand, deck=hand + (26000042,), ability_runtime_states=(ab,))
+        mask = NS(ability_sources=(123,), hand_slots=(True,) * 4, reasons={})
+        obs = NS(tick=100, players=(me,), entities=(), towers=(), action_mask=mask)
+        for temp in (.2, 1.0):
+            for switch in ("0", "1"):
+                with self.subTest(temp=temp, switch=switch), patch.dict(
+                        os.environ, LIGHT_PLANC_NATIVE_ABILITY_DRAW=switch), patch("cr_rl_adapter.FORCE_ABILITY_FLAG") as force:
+                    force.exists.return_value = False
+                    s = PlanCSession(loaded, 0, sample=True, temperature=temp)
+                    s._rng = Mock()
+                    s._rng.random.side_effect = [(i + .5) / 100 for i in range(100)]
+                    counts = Counter()
+                    for _ in range(100):
+                        s.start_episode(obs)  # independent steps, no lingering ability cooldown
+                        s._ability_seen = True
+                        action = s.decide(obs).decoded.actions[0]
+                        counts[action.kind.name] += 1
+                        if action.kind.name == "PLAY_CARD":
+                            self.assertEqual(action.hand_slot, 0)
+                        if action.kind.name == "ACTIVATE_ABILITY":
+                            self.assertEqual(action.source_entity, 123)
+                    self.assertEqual(s._rng.random.call_count, 100)
+                    self.assertEqual(counts["ACTIVATE_ABILITY"], 10 if switch == "1" else 0)
+                    self.assertEqual(counts["WAIT"], 50)
+                    self.assertEqual(counts["PLAY_CARD"], 40 if switch == "1" else 50)
+
     def test_cr_rl_chooses_as_before(self):
         s = CrRlSession.__new__(CrRlSession)
         s.sample, s.temperature = False, 1.0
@@ -83,6 +141,16 @@ class Choices(unittest.TestCase):
         s.sample = True
         torch.manual_seed(0)
         self.assertGreater(len({s._pick_card(ODDS) for _ in range(3000)}), 2)
+
+    def test_cr_rl_tempered_fallback_still_uses_the_legal_slot(self):
+        s = CrRlSession.__new__(CrRlSession)
+        s.sample, s.temperature = False, 1.0
+        s.native_ability_draws = 0
+        s._rng = Mock()
+        s._rng.random.side_effect = [0.05, 0.0]
+        probs = [.6, .3, 0., 0., 0., 0., .1]
+        self.assertEqual(s._pick_card(torch.tensor([probs]).log(), probs), 6)
+        self.assertEqual(s.native_ability_draws, 1)
 
     def test_runtime_unit_aliases_do_not_become_unk(self):
         from cr_ai.env import tables
@@ -118,6 +186,22 @@ class Choices(unittest.TestCase):
 
 @unittest.skipUnless(MODELS, "no Plan C model here")
 class WithTheModel(unittest.TestCase):
+    @unittest.skipUnless(torch.cuda.is_available(), "CUDA unavailable")
+    def test_cuda_policy_and_placement(self):
+        from native_runner.training.v4.factory import production_semantic_bundle
+        bundle = production_semantic_bundle()
+        for path in MODELS:
+            loaded = B._load_model(path, "cuda")
+            self.assertTrue(next(loaded.model.parameters()).is_cuda)
+            for temp in (.2, 1.0):
+                session = PlanCSession(loaded, owner=0, sample=True, temperature=temp)
+                obs = B.build_observation(_sample_raw(100, elixir=9.0), 0, bundle, B.RULESET_ID)
+                session.start_episode(obs)
+                for _ in range(2):
+                    action = session.decide(obs, force_act=True).decoded.actions[0]
+                    self.assertEqual(action.kind.name, "PLAY_CARD")
+                    self.assertTrue(session.h.is_cuda and session.c.is_cuda)
+
     def test_recognised_loaded_and_plays(self):
         from native_runner.training.v4.factory import production_semantic_bundle
         bundle = production_semantic_bundle()
