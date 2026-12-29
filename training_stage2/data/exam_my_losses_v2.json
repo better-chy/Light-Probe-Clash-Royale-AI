@@ -1,0 +1,3262 @@
+{
+ "frozen": true,
+ "model": "Kylmaro-PlanC-u280.pt",
+ "version": 2,
+ "games": [
+  {
+   "source_match": 156,
+   "model_side": 0,
+   "seed": 700000,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Witch",
+     "MiniPekka",
+     "Giant",
+     "Vines",
+     "Arrows",
+     "Cannon",
+     "IceSpirits",
+     "Skeletons"
+    ],
+    "forms": {
+     "Witch": "evo",
+     "MiniPekka": "hero",
+     "Giant": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 156,
+   "model_side": 1,
+   "seed": 700000,
+   "deck0": {
+    "cards": [
+     "Witch",
+     "MiniPekka",
+     "Giant",
+     "Vines",
+     "Arrows",
+     "Cannon",
+     "IceSpirits",
+     "Skeletons"
+    ],
+    "forms": {
+     "Witch": "evo",
+     "MiniPekka": "hero",
+     "Giant": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 188,
+   "model_side": 0,
+   "seed": 700001,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Mortar",
+     "IceWizard",
+     "SkeletonBalloon",
+     "Fireball",
+     "MovingCannon",
+     "GoblinGang",
+     "BarbLog",
+     "Rascals"
+    ],
+    "forms": {
+     "Mortar": "evo",
+     "IceWizard": "hero",
+     "SkeletonBalloon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 188,
+   "model_side": 1,
+   "seed": 700001,
+   "deck0": {
+    "cards": [
+     "Mortar",
+     "IceWizard",
+     "SkeletonBalloon",
+     "Fireball",
+     "MovingCannon",
+     "GoblinGang",
+     "BarbLog",
+     "Rascals"
+    ],
+    "forms": {
+     "Mortar": "evo",
+     "IceWizard": "hero",
+     "SkeletonBalloon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 189,
+   "model_side": 0,
+   "seed": 700002,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Wallbreakers",
+     "Wizard",
+     "AngryBarbarians",
+     "Fireball",
+     "Ronin",
+     "ElectroWizard",
+     "WitchMother",
+     "MegaKnight"
+    ],
+    "forms": {
+     "Wallbreakers": "evo",
+     "Wizard": "hero",
+     "AngryBarbarians": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 189,
+   "model_side": 1,
+   "seed": 700002,
+   "deck0": {
+    "cards": [
+     "Wallbreakers",
+     "Wizard",
+     "AngryBarbarians",
+     "Fireball",
+     "Ronin",
+     "ElectroWizard",
+     "WitchMother",
+     "MegaKnight"
+    ],
+    "forms": {
+     "Wallbreakers": "evo",
+     "Wizard": "hero",
+     "AngryBarbarians": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 208,
+   "model_side": 0,
+   "seed": 700003,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Pekka",
+     "GoldenKnight",
+     "Giant",
+     "Zap",
+     "Fisherman",
+     "Arrows",
+     "DarkMagic",
+     "BlowdartGoblin"
+    ],
+    "forms": {
+     "Pekka": "evo",
+     "Giant": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 208,
+   "model_side": 1,
+   "seed": 700003,
+   "deck0": {
+    "cards": [
+     "Pekka",
+     "GoldenKnight",
+     "Giant",
+     "Zap",
+     "Fisherman",
+     "Arrows",
+     "DarkMagic",
+     "BlowdartGoblin"
+    ],
+    "forms": {
+     "Pekka": "evo",
+     "Giant": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 212,
+   "model_side": 0,
+   "seed": 700004,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "MegaKnight",
+     "IceWizard",
+     "Wizard",
+     "Firecracker",
+     "Valkyrie",
+     "GoblinBarrel",
+     "Ronin",
+     "Log"
+    ],
+    "forms": {
+     "MegaKnight": "evo",
+     "IceWizard": "hero",
+     "Wizard": "hero"
+    }
+   }
+  },
+  {
+   "source_match": 212,
+   "model_side": 1,
+   "seed": 700004,
+   "deck0": {
+    "cards": [
+     "MegaKnight",
+     "IceWizard",
+     "Wizard",
+     "Firecracker",
+     "Valkyrie",
+     "GoblinBarrel",
+     "Ronin",
+     "Log"
+    ],
+    "forms": {
+     "MegaKnight": "evo",
+     "IceWizard": "hero",
+     "Wizard": "hero"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 245,
+   "model_side": 0,
+   "seed": 700005,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "Tombstone",
+     "Ronin",
+     "Arrows",
+     "Heal",
+     "Firecracker",
+     "SkeletonBalloon"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "Tombstone": "hero"
+    }
+   }
+  },
+  {
+   "source_match": 245,
+   "model_side": 1,
+   "seed": 700005,
+   "deck0": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "Tombstone",
+     "Ronin",
+     "Arrows",
+     "Heal",
+     "Firecracker",
+     "SkeletonBalloon"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "Tombstone": "hero"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 247,
+   "model_side": 0,
+   "seed": 700006,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "MinionHorde",
+     "Minions",
+     "RoyalGiant",
+     "ZapMachine",
+     "HogRider",
+     "Arrows",
+     "Barbarians",
+     "Rage"
+    ],
+    "forms": {
+     "MinionHorde": "evo",
+     "RoyalGiant": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 247,
+   "model_side": 1,
+   "seed": 700006,
+   "deck0": {
+    "cards": [
+     "MinionHorde",
+     "Minions",
+     "RoyalGiant",
+     "ZapMachine",
+     "HogRider",
+     "Arrows",
+     "Barbarians",
+     "Rage"
+    ],
+    "forms": {
+     "MinionHorde": "evo",
+     "RoyalGiant": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 254,
+   "model_side": 0,
+   "seed": 700007,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "MinionHorde",
+     "Giant",
+     "MiniPekka",
+     "Zap",
+     "Fireball",
+     "ZapMachine",
+     "SkeletonArmy",
+     "Bats"
+    ],
+    "forms": {
+     "MinionHorde": "evo",
+     "Giant": "hero",
+     "MiniPekka": "hero"
+    }
+   }
+  },
+  {
+   "source_match": 254,
+   "model_side": 1,
+   "seed": 700007,
+   "deck0": {
+    "cards": [
+     "MinionHorde",
+     "Giant",
+     "MiniPekka",
+     "Zap",
+     "Fireball",
+     "ZapMachine",
+     "SkeletonArmy",
+     "Bats"
+    ],
+    "forms": {
+     "MinionHorde": "evo",
+     "Giant": "hero",
+     "MiniPekka": "hero"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 258,
+   "model_side": 0,
+   "seed": 700008,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "RoyalHogs",
+     "Goblinstein",
+     "Archer",
+     "Skeletons",
+     "ElectroSpirit",
+     "Lightning",
+     "BarbLog",
+     "BombTower"
+    ],
+    "forms": {
+     "RoyalHogs": "evo",
+     "Archer": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 258,
+   "model_side": 1,
+   "seed": 700008,
+   "deck0": {
+    "cards": [
+     "RoyalHogs",
+     "Goblinstein",
+     "Archer",
+     "Skeletons",
+     "ElectroSpirit",
+     "Lightning",
+     "BarbLog",
+     "BombTower"
+    ],
+    "forms": {
+     "RoyalHogs": "evo",
+     "Archer": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 272,
+   "model_side": 0,
+   "seed": 700009,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Bats",
+     "IceWizard",
+     "Cannon",
+     "MinionGiant",
+     "Knight",
+     "Log",
+     "Skeletons",
+     "Lightning"
+    ],
+    "forms": {
+     "Bats": "evo",
+     "IceWizard": "hero",
+     "Cannon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 272,
+   "model_side": 1,
+   "seed": 700009,
+   "deck0": {
+    "cards": [
+     "Bats",
+     "IceWizard",
+     "Cannon",
+     "MinionGiant",
+     "Knight",
+     "Log",
+     "Skeletons",
+     "Lightning"
+    ],
+    "forms": {
+     "Bats": "evo",
+     "IceWizard": "hero",
+     "Cannon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 276,
+   "model_side": 0,
+   "seed": 700010,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "SkeletonBalloon",
+     "MightyMiner",
+     "ElectroGiant",
+     "Fireball",
+     "BlowdartGoblin",
+     "Fisherman",
+     "Minions",
+     "GoblinGang"
+    ],
+    "forms": {
+     "SkeletonBalloon": "evo",
+     "ElectroGiant": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 276,
+   "model_side": 1,
+   "seed": 700010,
+   "deck0": {
+    "cards": [
+     "SkeletonBalloon",
+     "MightyMiner",
+     "ElectroGiant",
+     "Fireball",
+     "BlowdartGoblin",
+     "Fisherman",
+     "Minions",
+     "GoblinGang"
+    ],
+    "forms": {
+     "SkeletonBalloon": "evo",
+     "ElectroGiant": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 277,
+   "model_side": 0,
+   "seed": 700011,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "ElectroDragon",
+     "Valkyrie",
+     "Pekka",
+     "BattleRam",
+     "MinionGiant",
+     "Fireball",
+     "Musketeer",
+     "Log"
+    ],
+    "forms": {
+     "ElectroDragon": "evo",
+     "Valkyrie": "hero",
+     "Pekka": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 277,
+   "model_side": 1,
+   "seed": 700011,
+   "deck0": {
+    "cards": [
+     "ElectroDragon",
+     "Valkyrie",
+     "Pekka",
+     "BattleRam",
+     "MinionGiant",
+     "Fireball",
+     "Musketeer",
+     "Log"
+    ],
+    "forms": {
+     "ElectroDragon": "evo",
+     "Valkyrie": "hero",
+     "Pekka": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 284,
+   "model_side": 0,
+   "seed": 700012,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Bats",
+     "LittlePrince",
+     "Cannon",
+     "Bomber",
+     "GiantBuffer",
+     "Poison",
+     "MinionGiant",
+     "Skeletons"
+    ],
+    "forms": {
+     "Bats": "evo",
+     "Cannon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 284,
+   "model_side": 1,
+   "seed": 700012,
+   "deck0": {
+    "cards": [
+     "Bats",
+     "LittlePrince",
+     "Cannon",
+     "Bomber",
+     "GiantBuffer",
+     "Poison",
+     "MinionGiant",
+     "Skeletons"
+    ],
+    "forms": {
+     "Bats": "evo",
+     "Cannon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 285,
+   "model_side": 0,
+   "seed": 700013,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "GiantSkeleton",
+     "WitchMother",
+     "Assassin",
+     "MiniSparkys",
+     "Arrows"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 285,
+   "model_side": 1,
+   "seed": 700013,
+   "deck0": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "GiantSkeleton",
+     "WitchMother",
+     "Assassin",
+     "MiniSparkys",
+     "Arrows"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 286,
+   "model_side": 0,
+   "seed": 700014,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Bats",
+     "LittlePrince",
+     "Cannon",
+     "GiantBuffer",
+     "Poison",
+     "Berserker",
+     "BarbLog",
+     "Miner"
+    ],
+    "forms": {
+     "Bats": "evo",
+     "Cannon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 286,
+   "model_side": 1,
+   "seed": 700014,
+   "deck0": {
+    "cards": [
+     "Bats",
+     "LittlePrince",
+     "Cannon",
+     "GiantBuffer",
+     "Poison",
+     "Berserker",
+     "BarbLog",
+     "Miner"
+    ],
+    "forms": {
+     "Bats": "evo",
+     "Cannon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 287,
+   "model_side": 0,
+   "seed": 700015,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "SkeletonArmy",
+     "Valkyrie",
+     "GoblinBarrel",
+     "Cannon",
+     "BlowdartGoblin",
+     "Princess",
+     "Wallbreakers",
+     "IceSpirits"
+    ],
+    "forms": {
+     "SkeletonArmy": "evo",
+     "Valkyrie": "hero",
+     "GoblinBarrel": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 287,
+   "model_side": 1,
+   "seed": 700015,
+   "deck0": {
+    "cards": [
+     "SkeletonArmy",
+     "Valkyrie",
+     "GoblinBarrel",
+     "Cannon",
+     "BlowdartGoblin",
+     "Princess",
+     "Wallbreakers",
+     "IceSpirits"
+    ],
+    "forms": {
+     "SkeletonArmy": "evo",
+     "Valkyrie": "hero",
+     "GoblinBarrel": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 290,
+   "model_side": 0,
+   "seed": 700016,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Knight",
+     "IceWizard",
+     "FirespiritHut",
+     "Skeletons",
+     "Graveyard",
+     "Poison",
+     "BarbLog",
+     "GoblinHut"
+    ],
+    "forms": {
+     "Knight": "evo",
+     "IceWizard": "hero",
+     "FirespiritHut": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 290,
+   "model_side": 1,
+   "seed": 700016,
+   "deck0": {
+    "cards": [
+     "Knight",
+     "IceWizard",
+     "FirespiritHut",
+     "Skeletons",
+     "Graveyard",
+     "Poison",
+     "BarbLog",
+     "GoblinHut"
+    ],
+    "forms": {
+     "Knight": "evo",
+     "IceWizard": "hero",
+     "FirespiritHut": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 291,
+   "model_side": 0,
+   "seed": 700017,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "SkeletonBalloon",
+     "Valkyrie",
+     "Snowball",
+     "Tesla",
+     "Firecracker",
+     "FireSpirits",
+     "SuspiciousBush",
+     "Berserker"
+    ],
+    "forms": {
+     "SkeletonBalloon": "evo",
+     "Valkyrie": "hero",
+     "Snowball": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 291,
+   "model_side": 1,
+   "seed": 700017,
+   "deck0": {
+    "cards": [
+     "SkeletonBalloon",
+     "Valkyrie",
+     "Snowball",
+     "Tesla",
+     "Firecracker",
+     "FireSpirits",
+     "SuspiciousBush",
+     "Berserker"
+    ],
+    "forms": {
+     "SkeletonBalloon": "evo",
+     "Valkyrie": "hero",
+     "Snowball": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 293,
+   "model_side": 0,
+   "seed": 700018,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Mortar",
+     "LittlePrince",
+     "SkeletonBalloon",
+     "Rascals",
+     "Poison",
+     "BarbLog",
+     "Skeletons",
+     "SuspiciousBush"
+    ],
+    "forms": {
+     "Mortar": "evo",
+     "SkeletonBalloon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 293,
+   "model_side": 1,
+   "seed": 700018,
+   "deck0": {
+    "cards": [
+     "Mortar",
+     "LittlePrince",
+     "SkeletonBalloon",
+     "Rascals",
+     "Poison",
+     "BarbLog",
+     "Skeletons",
+     "SuspiciousBush"
+    ],
+    "forms": {
+     "Mortar": "evo",
+     "SkeletonBalloon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 295,
+   "model_side": 0,
+   "seed": 700019,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Knight",
+     "LittlePrince",
+     "Tesla",
+     "Graveyard",
+     "Poison",
+     "Skeletons",
+     "IceSpirits",
+     "BarbLog"
+    ],
+    "forms": {
+     "Knight": "evo",
+     "Tesla": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 295,
+   "model_side": 1,
+   "seed": 700019,
+   "deck0": {
+    "cards": [
+     "Knight",
+     "LittlePrince",
+     "Tesla",
+     "Graveyard",
+     "Poison",
+     "Skeletons",
+     "IceSpirits",
+     "BarbLog"
+    ],
+    "forms": {
+     "Knight": "evo",
+     "Tesla": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 297,
+   "model_side": 0,
+   "seed": 700020,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "GoblinCage",
+     "Bowler",
+     "InfernoDragon",
+     "Tornado",
+     "WitchMother",
+     "ElectroGiant",
+     "Lightning",
+     "Bomber"
+    ],
+    "forms": {
+     "GoblinCage": "evo",
+     "Bowler": "hero",
+     "InfernoDragon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 297,
+   "model_side": 1,
+   "seed": 700020,
+   "deck0": {
+    "cards": [
+     "GoblinCage",
+     "Bowler",
+     "InfernoDragon",
+     "Tornado",
+     "WitchMother",
+     "ElectroGiant",
+     "Lightning",
+     "Bomber"
+    ],
+    "forms": {
+     "GoblinCage": "evo",
+     "Bowler": "hero",
+     "InfernoDragon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 298,
+   "model_side": 0,
+   "seed": 700021,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "SkeletonArmy",
+     "Valkyrie",
+     "GoblinBarrel",
+     "IceSpirits",
+     "BlowdartGoblin",
+     "Cannon",
+     "Wallbreakers",
+     "Berserker"
+    ],
+    "forms": {
+     "SkeletonArmy": "evo",
+     "Valkyrie": "hero",
+     "GoblinBarrel": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 298,
+   "model_side": 1,
+   "seed": 700021,
+   "deck0": {
+    "cards": [
+     "SkeletonArmy",
+     "Valkyrie",
+     "GoblinBarrel",
+     "IceSpirits",
+     "BlowdartGoblin",
+     "Cannon",
+     "Wallbreakers",
+     "Berserker"
+    ],
+    "forms": {
+     "SkeletonArmy": "evo",
+     "Valkyrie": "hero",
+     "GoblinBarrel": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 300,
+   "model_side": 0,
+   "seed": 700022,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Wallbreakers",
+     "Berserker",
+     "SkeletonBalloon",
+     "Cannon",
+     "Rascals",
+     "Fireball",
+     "BlowdartGoblin",
+     "BarbLog"
+    ],
+    "forms": {
+     "Wallbreakers": "evo",
+     "Berserker": "hero",
+     "SkeletonBalloon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 300,
+   "model_side": 1,
+   "seed": 700022,
+   "deck0": {
+    "cards": [
+     "Wallbreakers",
+     "Berserker",
+     "SkeletonBalloon",
+     "Cannon",
+     "Rascals",
+     "Fireball",
+     "BlowdartGoblin",
+     "BarbLog"
+    ],
+    "forms": {
+     "Wallbreakers": "evo",
+     "Berserker": "hero",
+     "SkeletonBalloon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 301,
+   "model_side": 0,
+   "seed": 700023,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Cannon",
+     "Musketeer",
+     "Skeletons",
+     "Log",
+     "IceSpirits",
+     "IceGolemite",
+     "Lightning",
+     "HogRider"
+    ],
+    "forms": {
+     "Cannon": "evo",
+     "Musketeer": "hero",
+     "Skeletons": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 301,
+   "model_side": 1,
+   "seed": 700023,
+   "deck0": {
+    "cards": [
+     "Cannon",
+     "Musketeer",
+     "Skeletons",
+     "Log",
+     "IceSpirits",
+     "IceGolemite",
+     "Lightning",
+     "HogRider"
+    ],
+    "forms": {
+     "Cannon": "evo",
+     "Musketeer": "hero",
+     "Skeletons": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 305,
+   "model_side": 0,
+   "seed": 700024,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "ElectroDragon",
+     "Balloon",
+     "RageBarbarian",
+     "SkeletonWarriors",
+     "Bowler",
+     "Freeze",
+     "Tornado",
+     "BabyDragon"
+    ],
+    "forms": {
+     "ElectroDragon": "evo",
+     "Balloon": "hero",
+     "RageBarbarian": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 305,
+   "model_side": 1,
+   "seed": 700024,
+   "deck0": {
+    "cards": [
+     "ElectroDragon",
+     "Balloon",
+     "RageBarbarian",
+     "SkeletonWarriors",
+     "Bowler",
+     "Freeze",
+     "Tornado",
+     "BabyDragon"
+    ],
+    "forms": {
+     "ElectroDragon": "evo",
+     "Balloon": "hero",
+     "RageBarbarian": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 306,
+   "model_side": 0,
+   "seed": 700025,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "IceWizard",
+     "Tesla",
+     "BarbLog",
+     "Ronin",
+     "Skeletons",
+     "MinionGiant",
+     "Lightning"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "IceWizard": "hero",
+     "Tesla": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 306,
+   "model_side": 1,
+   "seed": 700025,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "IceWizard",
+     "Tesla",
+     "BarbLog",
+     "Ronin",
+     "Skeletons",
+     "MinionGiant",
+     "Lightning"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "IceWizard": "hero",
+     "Tesla": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 310,
+   "model_side": 0,
+   "seed": 700026,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "MiniSparkys",
+     "Assassin",
+     "WitchMother",
+     "Arrows",
+     "GiantSkeleton"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 310,
+   "model_side": 1,
+   "seed": 700026,
+   "deck0": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "MiniSparkys",
+     "Assassin",
+     "WitchMother",
+     "Arrows",
+     "GiantSkeleton"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 313,
+   "model_side": 0,
+   "seed": 700027,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Musketeer",
+     "MiniPekka",
+     "Giant",
+     "ZapMachine",
+     "Heal",
+     "Rage",
+     "DarkPrince",
+     "Fireball"
+    ],
+    "forms": {
+     "Musketeer": "evo",
+     "MiniPekka": "hero",
+     "Giant": "hero"
+    }
+   }
+  },
+  {
+   "source_match": 313,
+   "model_side": 1,
+   "seed": 700027,
+   "deck0": {
+    "cards": [
+     "Musketeer",
+     "MiniPekka",
+     "Giant",
+     "ZapMachine",
+     "Heal",
+     "Rage",
+     "DarkPrince",
+     "Fireball"
+    ],
+    "forms": {
+     "Musketeer": "evo",
+     "MiniPekka": "hero",
+     "Giant": "hero"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 315,
+   "model_side": 0,
+   "seed": 700028,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Mortar",
+     "IceWizard",
+     "SkeletonBalloon",
+     "Rascals",
+     "Minions",
+     "MovingCannon",
+     "Fireball",
+     "BarbLog"
+    ],
+    "forms": {
+     "Mortar": "evo",
+     "IceWizard": "hero",
+     "SkeletonBalloon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 315,
+   "model_side": 1,
+   "seed": 700028,
+   "deck0": {
+    "cards": [
+     "Mortar",
+     "IceWizard",
+     "SkeletonBalloon",
+     "Rascals",
+     "Minions",
+     "MovingCannon",
+     "Fireball",
+     "BarbLog"
+    ],
+    "forms": {
+     "Mortar": "evo",
+     "IceWizard": "hero",
+     "SkeletonBalloon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 321,
+   "model_side": 0,
+   "seed": 700029,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "BabyDragon",
+     "LittlePrince",
+     "Zap",
+     "GiantBuffer",
+     "Miner",
+     "GoblinCurse",
+     "BarbarianHut",
+     "Ronin"
+    ],
+    "forms": {
+     "BabyDragon": "evo",
+     "Zap": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 321,
+   "model_side": 1,
+   "seed": 700029,
+   "deck0": {
+    "cards": [
+     "BabyDragon",
+     "LittlePrince",
+     "Zap",
+     "GiantBuffer",
+     "Miner",
+     "GoblinCurse",
+     "BarbarianHut",
+     "Ronin"
+    ],
+    "forms": {
+     "BabyDragon": "evo",
+     "Zap": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 322,
+   "model_side": 0,
+   "seed": 700030,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "GiantSkeleton",
+     "WitchMother",
+     "Assassin",
+     "MiniSparkys",
+     "Arrows"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 322,
+   "model_side": 1,
+   "seed": 700030,
+   "deck0": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "GiantSkeleton",
+     "WitchMother",
+     "Assassin",
+     "MiniSparkys",
+     "Arrows"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 324,
+   "model_side": 0,
+   "seed": 700031,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "IceSpirits",
+     "Goblins",
+     "DarkPrince",
+     "Log",
+     "Miner",
+     "RoyalDelivery",
+     "Poison",
+     "InfernoTower"
+    ],
+    "forms": {
+     "IceSpirits": "evo",
+     "Goblins": "hero",
+     "DarkPrince": "hero"
+    }
+   }
+  },
+  {
+   "source_match": 324,
+   "model_side": 1,
+   "seed": 700031,
+   "deck0": {
+    "cards": [
+     "IceSpirits",
+     "Goblins",
+     "DarkPrince",
+     "Log",
+     "Miner",
+     "RoyalDelivery",
+     "Poison",
+     "InfernoTower"
+    ],
+    "forms": {
+     "IceSpirits": "evo",
+     "Goblins": "hero",
+     "DarkPrince": "hero"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 327,
+   "model_side": 0,
+   "seed": 700032,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Zap",
+     "MiniPekka",
+     "AngryBarbarians",
+     "Golem",
+     "Phoenix",
+     "Fireball",
+     "DarkWitch",
+     "Bomber"
+    ],
+    "forms": {
+     "Zap": "evo",
+     "MiniPekka": "hero",
+     "AngryBarbarians": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 327,
+   "model_side": 1,
+   "seed": 700032,
+   "deck0": {
+    "cards": [
+     "Zap",
+     "MiniPekka",
+     "AngryBarbarians",
+     "Golem",
+     "Phoenix",
+     "Fireball",
+     "DarkWitch",
+     "Bomber"
+    ],
+    "forms": {
+     "Zap": "evo",
+     "MiniPekka": "hero",
+     "AngryBarbarians": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 328,
+   "model_side": 0,
+   "seed": 700033,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "GiantSkeleton",
+     "WitchMother",
+     "Assassin",
+     "MiniSparkys",
+     "Arrows"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 328,
+   "model_side": 1,
+   "seed": 700033,
+   "deck0": {
+    "cards": [
+     "BattleRam",
+     "Bowler",
+     "RageBarbarian",
+     "GiantSkeleton",
+     "WitchMother",
+     "Assassin",
+     "MiniSparkys",
+     "Arrows"
+    ],
+    "forms": {
+     "BattleRam": "evo",
+     "Bowler": "hero",
+     "RageBarbarian": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 329,
+   "model_side": 0,
+   "seed": 700034,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Cannon",
+     "IceWizard",
+     "Bats",
+     "MinionGiant",
+     "Knight",
+     "Fireball",
+     "Skeletons",
+     "BarbLog"
+    ],
+    "forms": {
+     "Cannon": "evo",
+     "IceWizard": "hero",
+     "Bats": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 329,
+   "model_side": 1,
+   "seed": 700034,
+   "deck0": {
+    "cards": [
+     "Cannon",
+     "IceWizard",
+     "Bats",
+     "MinionGiant",
+     "Knight",
+     "Fireball",
+     "Skeletons",
+     "BarbLog"
+    ],
+    "forms": {
+     "Cannon": "evo",
+     "IceWizard": "hero",
+     "Bats": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 330,
+   "model_side": 0,
+   "seed": 700035,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "RageBarbarian",
+     "Valkyrie",
+     "BattleRam",
+     "Zap",
+     "Fireball",
+     "WitchMother",
+     "GiantSkeleton",
+     "Hunter"
+    ],
+    "forms": {
+     "RageBarbarian": "evo",
+     "Valkyrie": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 330,
+   "model_side": 1,
+   "seed": 700035,
+   "deck0": {
+    "cards": [
+     "RageBarbarian",
+     "Valkyrie",
+     "BattleRam",
+     "Zap",
+     "Fireball",
+     "WitchMother",
+     "GiantSkeleton",
+     "Hunter"
+    ],
+    "forms": {
+     "RageBarbarian": "evo",
+     "Valkyrie": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 333,
+   "model_side": 0,
+   "seed": 700036,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "RoyalHogs",
+     "ArcherQueen",
+     "Cannon",
+     "RoyalDelivery",
+     "Log",
+     "Skeletons",
+     "FireSpirits",
+     "Earthquake"
+    ],
+    "forms": {
+     "RoyalHogs": "evo",
+     "Cannon": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 333,
+   "model_side": 1,
+   "seed": 700036,
+   "deck0": {
+    "cards": [
+     "RoyalHogs",
+     "ArcherQueen",
+     "Cannon",
+     "RoyalDelivery",
+     "Log",
+     "Skeletons",
+     "FireSpirits",
+     "Earthquake"
+    ],
+    "forms": {
+     "RoyalHogs": "evo",
+     "Cannon": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 334,
+   "model_side": 0,
+   "seed": 700037,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "AxeMan",
+     "Goblins",
+     "Valkyrie",
+     "HogRider",
+     "IceSpirits",
+     "Rocket",
+     "Log",
+     "Tornado"
+    ],
+    "forms": {
+     "AxeMan": "evo",
+     "Goblins": "hero",
+     "Valkyrie": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 334,
+   "model_side": 1,
+   "seed": 700037,
+   "deck0": {
+    "cards": [
+     "AxeMan",
+     "Goblins",
+     "Valkyrie",
+     "HogRider",
+     "IceSpirits",
+     "Rocket",
+     "Log",
+     "Tornado"
+    ],
+    "forms": {
+     "AxeMan": "evo",
+     "Goblins": "hero",
+     "Valkyrie": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 338,
+   "model_side": 0,
+   "seed": 700038,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "MegaKnight",
+     "LittlePrince",
+     "Snowball",
+     "Elixir Collector",
+     "Xbow",
+     "FireSpirits",
+     "ElectroSpirit",
+     "SkeletonWarriors"
+    ],
+    "forms": {
+     "MegaKnight": "evo",
+     "Snowball": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 338,
+   "model_side": 1,
+   "seed": 700038,
+   "deck0": {
+    "cards": [
+     "MegaKnight",
+     "LittlePrince",
+     "Snowball",
+     "Elixir Collector",
+     "Xbow",
+     "FireSpirits",
+     "ElectroSpirit",
+     "SkeletonWarriors"
+    ],
+    "forms": {
+     "MegaKnight": "evo",
+     "Snowball": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 340,
+   "model_side": 0,
+   "seed": 700039,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Witch",
+     "MiniPekka",
+     "AngryBarbarians",
+     "Vines",
+     "BarbLog",
+     "Golem",
+     "FirespiritHut",
+     "SkeletonDragons"
+    ],
+    "forms": {
+     "Witch": "evo",
+     "MiniPekka": "hero",
+     "AngryBarbarians": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 340,
+   "model_side": 1,
+   "seed": 700039,
+   "deck0": {
+    "cards": [
+     "Witch",
+     "MiniPekka",
+     "AngryBarbarians",
+     "Vines",
+     "BarbLog",
+     "Golem",
+     "FirespiritHut",
+     "SkeletonDragons"
+    ],
+    "forms": {
+     "Witch": "evo",
+     "MiniPekka": "hero",
+     "AngryBarbarians": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 341,
+   "model_side": 0,
+   "seed": 700040,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "Pekka",
+     "Balloon",
+     "ElectroWizard",
+     "Tornado",
+     "BabyDragon",
+     "Freeze",
+     "RageBarbarian",
+     "Bomber"
+    ],
+    "forms": {
+     "Pekka": "evo",
+     "Balloon": "hero",
+     "ElectroWizard": "hero"
+    }
+   }
+  },
+  {
+   "source_match": 341,
+   "model_side": 1,
+   "seed": 700040,
+   "deck0": {
+    "cards": [
+     "Pekka",
+     "Balloon",
+     "ElectroWizard",
+     "Tornado",
+     "BabyDragon",
+     "Freeze",
+     "RageBarbarian",
+     "Bomber"
+    ],
+    "forms": {
+     "Pekka": "evo",
+     "Balloon": "hero",
+     "ElectroWizard": "hero"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 342,
+   "model_side": 0,
+   "seed": 700041,
+   "deck0": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "GoblinDrill",
+     "Knight",
+     "Snowball",
+     "FireSpirits",
+     "Poison",
+     "GoblinDemolisher",
+     "Skeletons",
+     "Tesla"
+    ],
+    "forms": {
+     "GoblinDrill": "evo",
+     "Knight": "hero",
+     "Snowball": "evo"
+    }
+   }
+  },
+  {
+   "source_match": 342,
+   "model_side": 1,
+   "seed": 700041,
+   "deck0": {
+    "cards": [
+     "GoblinDrill",
+     "Knight",
+     "Snowball",
+     "FireSpirits",
+     "Poison",
+     "GoblinDemolisher",
+     "Skeletons",
+     "Tesla"
+    ],
+    "forms": {
+     "GoblinDrill": "evo",
+     "Knight": "hero",
+     "Snowball": "evo"
+    }
+   },
+   "deck1": {
+    "cards": [
+     "FirespiritHut",
+     "ElectroWizard",
+     "BattleRam",
+     "Heal",
+     "GiantSkeleton",
+     "Arrows",
+     "Assassin",
+     "RageBarbarian"
+    ],
+    "forms": {
+     "FirespiritHut": "evo",
+     "ElectroWizard": "hero",
+     "BattleRam": "evo"
+    }
+   }
+  }
+ ],
+ "loss_count": 42
+}
