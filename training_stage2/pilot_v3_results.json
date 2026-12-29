@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-29",
+  "branch": "feat/stage2-crforge-train",
+  "training": {
+    "run": "pilot_v3_r2",
+    "output_dir": "/mnt/e/cr_train_runs/pilot_v3_r2",
+    "ended": "2026-12-29 04:14:35",
+    "stop_reason": "max hours 6.0 reached (normal end)",
+    "updates": 128,
+    "steps": 12976128,
+    "faults": 0,
+    "illegal": 0,
+    "unsupported": 0,
+    "refused": 0,
+    "episodes": 15061,
+    "ability_uses_total": 151,
+    "final_wr_orig_recent": 0.627,
+    "final_ab_p": 5.7168709699316654e-05,
+    "final_update_metrics": {
+      "loss": 0.0050571149356321565,
+      "approx_kl": 6.18445770670526e-06,
+      "clipfrac": 0.0,
+      "explained_var": 0.937604546546936,
+      "ability_uses": 1,
+      "steps_per_sec": 539.5054052920611
+    },
+    "resource_peak": {
+      "gpu_vram_mib": 13657,
+      "gpu_total_mib": 16376,
+      "gpu_temperature_c": 66,
+      "wsl_memory_mib": 9522.68359375,
+      "power_w": 185.22
+    },
+    "artifacts": {
+      "train_log": "/mnt/e/cr_train_runs/pilot_v3_r2/train_log.jsonl",
+      "monitor_csv": "/mnt/e/cr_train_runs/pilot_v3_r2_monitor.csv"
+    }
+  },
+  "evaluation_protocol": {
+    "rule": "live",
+    "seed": 77,
+    "examiner": "Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+    "v1_games": 60,
+    "v2_games": 84,
+    "general_games": 1000,
+    "mirror_games": 100,
+    "mirror_pairs": 50,
+    "workers_screening": 2,
+    "workers_general": 6,
+    "workers_mirror": 4
+  },
+  "baselines": {
+    "losses_v1": {
+      "win_rate": 0.5,
+      "wins": 30,
+      "losses": 30,
+      "abilities_per_game": 0.03333333333333333,
+      "ab_mean": 9.022802160481546e-05,
+      "source": "/mnt/e/cr_train_runs/m1/base_losses.json"
+    },
+    "losses_v2": {
+      "win_rate": 0.5,
+      "wins": 42,
+      "losses": 42,
+      "abilities_per_game": 0.011904761904761904,
+      "ab_mean": 0.00010421047568465985,
+      "source": "/mnt/e/cr_train_runs/pilot_v3_pre/u280_losses_v2.json"
+    },
+    "general": {
+      "win_rate": 0.597,
+      "wins": 597,
+      "losses": 403,
+      "source": "/mnt/e/cr_train_runs/m1/base_general.json"
+    },
+    "mirror_u280_self": {
+      "win_rate": 0.5,
+      "wins": 50,
+      "losses": 50,
+      "abilities_per_game": 0.03,
+      "ab_mean": 0.00017262394424058807,
+      "source": "/mnt/e/cr_train_runs/pilot_v3_r2/acceptance/u280_mirror.json"
+    }
+  },
+  "screening": [
+    {
+      "checkpoint": "ema_u00040.pt",
+      "v1": {
+        "win_rate": 0.3167,
+        "wins": 19,
+        "losses": 41,
+        "abilities_per_game": 0.0,
+        "ab_mean": 0.00015757990794421892,
+        "paired_delta_pp": -18.33,
+        "paired_ci95_pp": [
+          -35.0,
+          -1.67
+        ]
+      },
+      "v2": {
+        "win_rate": 0.4643,
+        "wins": 39,
+        "losses": 45,
+        "abilities_per_game": 0.0,
+        "ab_mean": 0.0001326456780685291,
+        "paired_delta_pp": -3.57,
+        "paired_ci95_pp": [
+          -17.86,
+          10.71
+        ]
+      },
+      "mean_win_rate": 0.3905
+    },
+    {
+      "checkpoint": "ema_u00080.pt",
+      "v1": {
+        "win_rate": 0.4167,
+        "wins": 25,
+        "losses": 35,
+        "abilities_per_game": 0.0,
+        "ab_mean": 9.787248938441984e-05,
+        "paired_delta_pp": -8.33,
+        "paired_ci95_pp": [
+          -26.67,
+          11.67
+        ]
+      },
+      "v2": {
+        "win_rate": 0.4286,
+        "wins": 36,
+        "losses": 48,
+        "abilities_per_game": 0.0,
+        "ab_mean": 7.278744094904944e-05,
+        "paired_delta_pp": -7.14,
+        "paired_ci95_pp": [
+          -20.24,
+          7.14
+        ]
+      },
+      "mean_win_rate": 0.42265
+    },
+    {
+      "checkpoint": "ema_u00100.pt",
+      "v1": {
+        "win_rate": 0.4,
+        "wins": 24,
+        "losses": 36,
+        "abilities_per_game": 0.0,
+        "ab_mean": 7.881110209218069e-05,
+        "paired_delta_pp": -10.0,
+        "paired_ci95_pp": [
+          -26.67,
+          5.0
+        ]
+      },
+      "v2": {
+        "win_rate": 0.5119,
+        "wins": 43,
+        "losses": 41,
+        "abilities_per_game": 0.011904761904761904,
+        "ab_mean": 6.94065464675669e-05,
+        "paired_delta_pp": 1.19,
+        "paired_ci95_pp": [
+          -11.9,
+          14.29
+        ]
+      },
+      "mean_win_rate": 0.456
+    },
+    {
+      "checkpoint": "ema_u00128_final.pt",
+      "v1": {
+        "win_rate": 0.4333,
+        "wins": 26,
+        "losses": 34,
+        "abilities_per_game": 0.016666666666666666,
+        "ab_mean": 0.00010497331474136547,
+        "paired_delta_pp": -6.67,
+        "paired_ci95_pp": [
+          -25.0,
+          11.67
+        ]
+      },
+      "v2": {
+        "win_rate": 0.4524,
+        "wins": 38,
+        "losses": 46,
+        "abilities_per_game": 0.011904761904761904,
+        "ab_mean": 8.453128779414211e-05,
+        "paired_delta_pp": -4.76,
+        "paired_ci95_pp": [
+          -19.05,
+          9.52
+        ]
+      },
+      "mean_win_rate": 0.44285
+    }
+  ],
+  "top1_selection": {
+    "checkpoint": "ema_u00100.pt",
+    "criterion": "v1/v2 ????????????",
+    "reason": "45.60% average, highest among four EMA points"
+  },
+  "raw_vs_ema_v1": {
+    "raw_checkpoint": "planc_crforge_u00128_final.pt",
+    "raw": {
+      "win_rate": 0.5333,
+      "wins": 32,
+      "losses": 28,
+      "abilities_per_game": 0.0,
+      "ab_mean": 4.767208901700204e-05,
+      "paired_delta_pp": 3.33,
+      "paired_ci95_pp": [
+        -15.0,
+        23.33
+      ]
+    },
+    "ema_final": {
+      "win_rate": 0.4333
+    },
+    "note": "raw ??????????? Top 1"
+  },
+  "top1_general": {
+    "win_rate": 0.575,
+    "wins": 575,
+    "losses": 425,
+    "ci95": [
+      0.5444,
+      0.6056
+    ],
+    "abilities_per_game": 0.015,
+    "ab_mean": 0.0001311889941861099,
+    "faults": 0,
+    "refused": 0,
+    "paired_vs_u280": {
+      "delta_pp": -2.2,
+      "ci95_pp": [
+        -6.3,
+        2.0
+      ]
+    },
+    "baseline_win_rate": 0.597,
+    "source": "/mnt/e/cr_train_runs/pilot_v3_r2/acceptance/top1_general.json"
+  },
+  "top1_mirror": {
+    "win_rate": 0.48,
+    "wins": 48,
+    "losses": 52,
+    "ci95": [
+      0.3821,
+      0.5779
+    ],
+    "seat_win_rate": {
+      "0": 0.54,
+      "1": 0.42
+    },
+    "abilities_per_game": 0.01,
+    "ab_mean": 7.725509102768413e-05,
+    "faults": 0,
+    "refused": 0,
+    "paired_vs_u280_self": {
+      "delta_pp": -2.0,
+      "ci95_pp": [
+        -16.0,
+        12.0
+      ]
+    },
+    "source": "/mnt/e/cr_train_runs/pilot_v3_r2/acceptance/top1_mirror.json"
+  },
+  "windows_compatibility": {
+    "status": "PASS",
+    "checkpoint": "E:/cr_train_runs/pilot_v3_r2/ema/ema_u00100.pt",
+    "strict_load": true,
+    "checkpoint_sha256": "ca3a42dfa8d96f49ae528401ad8e4da04456766924493dd440c9fde4f680648d",
+    "torch": "2.5.1+cu124",
+    "cuda_available": true,
+    "device": "cuda:0",
+    "device_name": "NVIDIA GeForce RTX 4090 Laptop GPU",
+    "single_step_logits_shape": [
+      1,
+      7
+    ],
+    "single_step_finite": true,
+    "online_u280_sha256": "bae7ce0d1844835ef3d23a3d1c50fb1904f0fe83687a3a8293a01549ec49d676",
+    "agent_diff": "clean",
+    "online_model_replaced": false
+  },
+  "gate_verdict": {
+    "passed": false,
+    "recommend_on_machine": false,
+    "reasons": [
+      "?? v1/v2 ?????? u280 ?? +5pp ??? CI ?????",
+      "Top 1 ???? 57.5% ???? 59.7%?????? 0",
+      "Top 1 ?? 48.0% ?? u280 ??? 50.0%?????? 0",
+      "????????Top 1 ? 0.015 ?/????????????"
+    ],
+    "recommendation": "?? checkpoint ????????????????? Kylmaro-PlanC-u280.pt"
+  }
+}
