@@ -198,7 +198,7 @@
   ],
   "top1_selection": {
     "checkpoint": "ema_u00100.pt",
-    "criterion": "v1/v2 ????????????",
+    "criterion": "v1/v2 等权平均胜率，并要求全程零故障",
     "reason": "45.60% average, highest among four EMA points"
   },
   "raw_vs_ema_v1": {
@@ -218,7 +218,7 @@
     "ema_final": {
       "win_rate": 0.4333
     },
-    "note": "raw ??????????? Top 1"
+    "note": "raw 仅作为稳定性对照，未替代 Top 1"
   },
   "top1_general": {
     "win_rate": 0.575,
@@ -289,11 +289,273 @@
     "passed": false,
     "recommend_on_machine": false,
     "reasons": [
-      "?? v1/v2 ?????? u280 ?? +5pp ??? CI ?????",
-      "Top 1 ???? 57.5% ???? 59.7%?????? 0",
-      "Top 1 ?? 48.0% ?? u280 ??? 50.0%?????? 0",
-      "????????Top 1 ? 0.015 ?/????????????"
+      "败局 v1/v2 均未达到相对 u280 至少 +5pp 且配对 CI 全正的门槛",
+      "Top 1 通用考官 57.5% 低于基线 59.7%，配对区间跨 0",
+      "Top 1 镜像 48.0% 低于 u280 自对战 50.0%，配对区间跨 0",
+      "技能释放仍极低，Top 1 仅 0.015 次/局，未证明技能维解锁有效"
     ],
-    "recommendation": "?? checkpoint ????????????????? Kylmaro-PlanC-u280.pt"
+    "recommendation": "保留 checkpoint 供后续诊断和继续训练，暂不替换线上 Kylmaro-PlanC-u280.pt"
+  },
+  "raw_u00128_full_check": {
+    "checkpoint": "/mnt/e/cr_train_runs/pilot_v3_r2/models/planc_crforge_u00128_final.pt",
+    "protocol": {
+      "rule": "live",
+      "seed": 77,
+      "examiner": "Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+      "workers": 4,
+      "v2_battles": 30,
+      "general_battles": 28,
+      "mirror_battles": 25,
+      "mirror_limit": 50
+    },
+    "gpu_preflight": {
+      "memory_used_mib": 7799,
+      "memory_free_mib": 8252,
+      "total_mib": 16376,
+      "workers_selected": 4,
+      "reason": "显存剩余约 8.25 GiB，采用串行 4 workers 避免 OOM"
+    },
+    "results": {
+      "v1_existing": {
+        "win_rate": 0.5333,
+        "wins": 32,
+        "losses": 28,
+        "abilities_per_game": 0.0,
+        "ab_mean": 4.767208901700204e-05,
+        "source": "/mnt/e/cr_train_runs/pilot_v3_r2/acceptance/raw_v1.json"
+      },
+      "v2": {
+        "ab_legal": 7468,
+        "cand_steps": 77594,
+        "ab_mean": 5.5374935679111545e-05,
+        "ab_p95": 0.00019279305124655322,
+        "ab_max": 0.014710665680468082,
+        "ab_expected": 0.41354001965160503,
+        "abilities_per_game": 0.0,
+        "illegal": 0,
+        "seconds": 93.76729822158813,
+        "workers": 4,
+        "battles": 30,
+        "seed": 77,
+        "candidate": "/mnt/e/cr_train_runs/pilot_v3_r2/models/planc_crforge_u00128_final.pt",
+        "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+        "rule": "live",
+        "mirror": false,
+        "set": "data/exam_my_losses_v2.json",
+        "games": 84,
+        "scored": 84,
+        "win_rate": 0.4405,
+        "ci95": [
+          0.3343,
+          0.5466
+        ],
+        "wins": 37,
+        "losses": 47,
+        "draws": 0,
+        "faults": 0,
+        "refused": 0,
+        "by_source": {
+          "losses": [
+            0.4405,
+            84
+          ]
+        },
+        "seat_win_rate": {
+          "0": 0.5238,
+          "1": 0.3571
+        },
+        "cand_plays": 37.0,
+        "cand_abilities": 0,
+        "cand_evolved": 3.35,
+        "value_auc": {
+          "600": 0.5531914893617021,
+          "1800": 0.7596319723979299,
+          "3000": 0.871007371007371,
+          "last": 1.0
+        },
+        "match_s": 230.8,
+        "short_matches": 0,
+        "minutes": 1.6
+      },
+      "general": {
+        "ab_legal": 83978,
+        "cand_steps": 924932,
+        "ab_mean": 6.723099563820931e-05,
+        "ab_p95": 0.00018445847817929445,
+        "ab_max": 0.05630546808242798,
+        "ab_expected": 5.645924551705542,
+        "abilities_per_game": 0.003,
+        "illegal": 0,
+        "seconds": 740.098156452179,
+        "workers": 4,
+        "battles": 28,
+        "seed": 77,
+        "candidate": "/mnt/e/cr_train_runs/pilot_v3_r2/models/planc_crforge_u00128_final.pt",
+        "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+        "rule": "live",
+        "mirror": false,
+        "set": "data/exam_set_v1.json",
+        "games": 1000,
+        "scored": 1000,
+        "win_rate": 0.537,
+        "ci95": [
+          0.5061,
+          0.5679
+        ],
+        "wins": 537,
+        "losses": 463,
+        "draws": 0,
+        "faults": 0,
+        "refused": 0,
+        "by_source": {
+          "author": [
+            0.5162,
+            432
+          ],
+          "losses": [
+            0.5258,
+            194
+          ],
+          "user": [
+            0.5668,
+            374
+          ]
+        },
+        "seat_win_rate": {
+          "0": 0.518,
+          "1": 0.556
+        },
+        "cand_plays": 36.9,
+        "cand_abilities": 3,
+        "cand_evolved": 3.23,
+        "value_auc": {
+          "600": 0.6073317486556383,
+          "1800": 0.7594892230698611,
+          "3000": 0.8569771344661212,
+          "last": 0.9999115154586515
+        },
+        "match_s": 231.1,
+        "short_matches": 6,
+        "minutes": 12.3
+      },
+      "mirror": {
+        "ab_legal": 8836,
+        "cand_steps": 90703,
+        "ab_mean": 7.854649709657015e-05,
+        "ab_p95": 0.00018237144104205072,
+        "ab_max": 0.029324078932404518,
+        "ab_expected": 0.6940368483452939,
+        "abilities_per_game": 0.04,
+        "illegal": 0,
+        "seconds": 92.45984673500061,
+        "workers": 4,
+        "battles": 25,
+        "seed": 77,
+        "candidate": "/mnt/e/cr_train_runs/pilot_v3_r2/models/planc_crforge_u00128_final.pt",
+        "examiner": "/mnt/c/Users/xiaoming/Desktop/github/Light-Probe-Clash-Royale/Light_probev1/modele/Kylmaro-PlanC-u280.pt",
+        "rule": "live",
+        "mirror": true,
+        "set": "data/exam_set_v1.json",
+        "games": 100,
+        "scored": 100,
+        "win_rate": 0.59,
+        "ci95": [
+          0.4936,
+          0.6864
+        ],
+        "wins": 59,
+        "losses": 41,
+        "draws": 0,
+        "faults": 0,
+        "refused": 0,
+        "by_source": {
+          "mirror": [
+            0.59,
+            100
+          ]
+        },
+        "seat_win_rate": {
+          "0": 0.56,
+          "1": 0.62
+        },
+        "cand_plays": 35.1,
+        "cand_abilities": 4,
+        "cand_evolved": 2.83,
+        "value_auc": {
+          "600": 0.5283174865646962,
+          "1800": 0.5353451839603142,
+          "3000": 0.7888982338099243,
+          "last": 1.0
+        },
+        "match_s": 226.6,
+        "short_matches": 0,
+        "minutes": 1.5
+      }
+    },
+    "paired_comparisons": {
+      "v2_vs_u280": {
+        "delta_pp": -6.0,
+        "ci95_pp": [
+          -7.1,
+          19.0
+        ],
+        "compare_exams_verdict": "no clear difference"
+      },
+      "v2_vs_ema_u00100": {
+        "delta_pp": -7.1,
+        "ci95_pp": [
+          -21.4,
+          6.0
+        ],
+        "compare_exams_verdict": "no clear difference"
+      },
+      "v2_vs_ema_u00128_final": {
+        "delta_pp": -1.2,
+        "ci95_pp": [
+          -15.5,
+          13.1
+        ],
+        "compare_exams_verdict": "no clear difference"
+      },
+      "general_vs_u280": {
+        "delta_pp": -6.0,
+        "ci95_pp": [
+          -9.9,
+          -2.1
+        ],
+        "compare_exams_verdict": "B worse"
+      },
+      "general_vs_ema_u00100": {
+        "delta_pp": -3.8,
+        "ci95_pp": [
+          -7.8,
+          0.2
+        ],
+        "compare_exams_verdict": "no clear difference"
+      },
+      "mirror_vs_u280_self": {
+        "delta_pp": 9.0,
+        "ci95_pp": [
+          -5.0,
+          23.0
+        ],
+        "compare_exams_verdict": "no clear difference"
+      },
+      "mirror_vs_ema_u00100": {
+        "delta_pp": 11.0,
+        "ci95_pp": [
+          -2.0,
+          24.0
+        ],
+        "compare_exams_verdict": "no clear difference"
+      }
+    },
+    "ema_decay_assessment": {
+      "conclusion": "不是单纯由 ema_decay=0.98 拖累。raw 在镜像集高于 EMA，但通用集相对 u280 显著下降，说明策略本身存在泛化退步。",
+      "raw_passed_any_release_gate": false,
+      "release_gate": "通用考官不得低于 u280，且败局集需达到至少 +5pp 且配对 CI 全正",
+      "recommendation": "不替换线上模型，也不因 raw 镜像 59% 的单项结果放行"
+    },
+    "comparison_note": "compare_exams.py 用同一冻结局面逐局配对 Bootstrap 5000 次。raw 与部分旧结果的 workers 元数据不同，比较前仅在临时副本统一 workers/battles 字段，未改动游戏结果或原始 JSON。"
   }
 }
