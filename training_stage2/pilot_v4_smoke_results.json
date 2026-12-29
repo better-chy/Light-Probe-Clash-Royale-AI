@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "run": "pilot_v4_smoke_final",
+  "config": "training_stage2/config_stage2_pilot_v4.json",
+  "max_updates": 3,
+  "stop_reason": "max updates 3 reached (normal end)",
+  "first_batch_check": {
+    "decisions": 50816,
+    "plays": 1418,
+    "card_lp_max": 0.07363080978393555,
+    "card_lp_mean": 0.0038095726631581783,
+    "value_max": 0.0010700821876525879,
+    "value_mean": 0.00013166356075089425,
+    "logp_max": 0.04637718200683594,
+    "logp_mean": 0.00020189986389596015,
+    "ratio_max": 0.047469377517700195
+  },
+  "actor_forward_sharing": {
+    "u280_orig_shares_kl_forward": true,
+    "planc106m_shares_kl_forward": false,
+    "source": "logs/actor_0.log"
+  },
+  "updates": [
+    {
+      "update": 1,
+      "step": 101376,
+      "approx_kl": 0.0002480102048210262,
+      "clipfrac": 0.003351312467982196,
+      "explained_var": 0.937996506690979,
+      "ab_p": 0.00022084009352567395,
+      "ab_floor": 5.9015503433913805,
+      "ability_uses": 1,
+      "steps_per_sec": 653.9513106922005,
+      "faults": 0,
+      "refused": 0,
+      "oom_retries": null,
+      "peak_gib": 2.994147300720215
+    },
+    {
+      "update": 2,
+      "step": 202752,
+      "approx_kl": 0.00043188213993190577,
+      "clipfrac": 0.003990338272760578,
+      "explained_var": 0.9329119324684143,
+      "ab_p": 0.0006200962921494672,
+      "ab_floor": 4.9134005355695605,
+      "ability_uses": 6,
+      "steps_per_sec": 726.66011941799,
+      "faults": 0,
+      "refused": 0,
+      "oom_retries": null,
+      "peak_gib": 2.994147300720215
+    },
+    {
+      "update": 3,
+      "step": 304128,
+      "approx_kl": 0.00026402193919758854,
+      "clipfrac": 0.0015850463226375281,
+      "explained_var": 0.9415373802185059,
+      "ab_p": 0.0018093875404845054,
+      "ab_floor": 4.008476671561152,
+      "ability_uses": 15,
+      "steps_per_sec": 777.9043712493112,
+      "faults": 0,
+      "refused": 0,
+      "oom_retries": null,
+      "peak_gib": 3.035341262817383
+    }
+  ],
+  "resource_peak": {
+    "gpu_mib": 14807.0,
+    "gpu_total_mib": 16376.0,
+    "gpu_c": 72.0,
+    "wsl_mib": 18303.6328125,
+    "power_w": 143.1
+  },
+  "oom_retries_total": 0,
+  "faults_total": 0,
+  "refused_total": 0,
+  "paths": {
+    "run_dir": "/mnt/e/cr_train_runs/pilot_v4_smoke_final",
+    "monitor_csv": "/mnt/e/cr_train_runs/pilot_v4_smoke_final_monitor.csv"
+  }
+}

@@ -41,6 +41,26 @@ def conditional_card_kl(logits, ref_logp, legal):
     return (lp.exp() * (lp - ref)).sum(1)
 
 
+def ability_floor_loss(lp_c, legal, valid, floor_p):
+    """Hinge on the batch-mean legal ability probability in log space.
+
+    ``lp_c`` contains card log-probabilities.  Only rows with at least one
+    legal ability and a valid loss weight participate.  The log-space mean
+    keeps the 1e-5 regime finite and gives a clean gradient to legal ability
+    slots while leaving illegal slots untouched.
+    """
+    if floor_p <= 0 or lp_c.size(1) <= 5:
+        return lp_c.new_zeros(())
+    rdy = legal[:, 5:].bool().any(1) & valid.bool()
+    if not bool(rdy.any()):
+        return lp_c.new_zeros(())
+    ab_lp = lp_c[rdy, 5:].float().masked_fill(~legal[rdy, 5:].bool(), -torch.inf)
+    row_log_p = torch.logsumexp(ab_lp, dim=1)
+    n_rdy = row_log_p.numel()
+    log_mean_p = torch.logsumexp(row_log_p, dim=0) - math.log(n_rdy)
+    return torch.relu(math.log(float(floor_p)) - log_mean_p)
+
+
 def gae(rew, val, done, last_v, gamma, lam, trunc=None):
     """The author's GAE (cr_ai/train/ppo.py: gae). trunc: a cut match's last decision bootstraps from its own value."""
     T = rew.shape[0]
@@ -467,7 +487,14 @@ class Learner:
             ref_cs = torch.where(cm, g["ref_c"].nan_to_num(neginf=-30.0).clamp(min=-30.0), zc)
             kl_c = ((p_c * (lp_cs - ref_cs)).sum(1) * m).sum() / nv
         beta = float(pc["kl_ref"])
+        ab_floor = lp_c.new_zeros(())
+        floor_p = float(pc.get("ability_floor_p", 0.0))
+        floor_coef = float(pc.get("ability_floor_coef", 0.0))
+        floor_end = int(pc.get("ability_floor_end_steps", 0))
+        if floor_p > 0.0 and floor_coef != 0.0 and (floor_end <= 0 or self.step < floor_end):
+            ab_floor = ability_floor_loss(lp_c, cm, m > 0, floor_p)
         loss = pg + pc["vf_coef"] * vf - pc["ent_card"] * ent_c - pc["ent_place"] * ent_p + beta * (kl_c + kl_p)
+        loss = loss + floor_coef * ab_floor
         with torch.no_grad():
             approx_kl = (((ratio - 1) - lr_) * m).sum() / nv
             clipfrac = ((((ratio - 1).abs() > clip).float()) * m).sum() / nv
@@ -476,7 +503,7 @@ class Learner:
             p_wait = (p_c[:, 0] * m).sum() / nv
             ratio_dev = ((ratio - 1).abs() * m).sum() / nv
         parts = dict(loss=loss.item(), pg=pg.item(), vf=vf.item(), ent_card=ent_c.item(), ent_place=float(ent_p), kl_ref_card=kl_c.item(),
-                     kl_ref_place=float(kl_p), approx_kl=approx_kl.item(), clipfrac=clipfrac.item(), ab_p=ab_p.item(),
+                     kl_ref_place=float(kl_p), ab_floor=ab_floor.item(), approx_kl=approx_kl.item(), clipfrac=clipfrac.item(), ab_p=ab_p.item(),
                      p_wait=p_wait.item(), ratio_dev=ratio_dev.item())
         return loss, parts, float(m.sum())
 

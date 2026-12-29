@@ -8,13 +8,13 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from runtime import CONFIG, HERE
+from runtime import CONFIG, HERE, settings
 from harvest_losses import DATA, decode_parameter, exam_games, freeze, pool
 
 sys.path.insert(0, str(HERE.parent / "Light_probev1/agent"))
 from league import League, capped_share, draw_episode
 from rollout import live_rule_card, reference_rows
-from learner import conditional_card_kl
+from learner import ability_floor_loss, conditional_card_kl
 
 
 class Stage2Tests(unittest.TestCase):
@@ -104,6 +104,39 @@ class Stage2Tests(unittest.TestCase):
             {"cur": [0], "orig": [2], "u280": [3]}, [0])
         self.assertEqual(rows, [0, 2])
         self.assertEqual(slices["orig"], slice(1, 2))
+
+    def test_ability_floor_loss(self):
+        # A legal ability around 1e-5 produces a finite positive hinge and a
+        # negative gradient on that slot.  The illegal ability slot is inert.
+        lp = torch.tensor([[0.0, -4.0, -4.0, -4.0, -4.0, np.log(1e-5), np.log(1e-12)]], requires_grad=True)
+        legal = torch.tensor([[1, 1, 1, 1, 1, 1, 0]], dtype=torch.bool)
+        loss = ability_floor_loss(lp, legal, torch.ones(1, dtype=torch.bool), 0.025)
+        self.assertTrue(torch.isfinite(loss))
+        self.assertGreater(loss.item(), 0.0)
+        loss.backward()
+        self.assertTrue(torch.isfinite(lp.grad[0, 5]))
+        self.assertLess(lp.grad[0, 5].item(), 0.0)
+        self.assertEqual(lp.grad[0, 6].item(), 0.0)
+
+        lp2 = torch.tensor([[0.0, -4.0, -4.0, -4.0, -4.0, np.log(0.03), np.log(1e-12)]], requires_grad=True)
+        loss2 = ability_floor_loss(lp2, legal, torch.ones(1, dtype=torch.bool), 0.025)
+        self.assertEqual(loss2.item(), 0.0)
+        loss2.backward()
+        self.assertEqual(lp2.grad.abs().max().item(), 0.0)
+
+        lp3 = torch.tensor([[0.0, -4.0, -4.0, -4.0, -4.0, np.log(1e-5), np.log(1e-12)]], requires_grad=True)
+        none = ability_floor_loss(lp3, legal, torch.zeros(1, dtype=torch.bool), 0.025)
+        self.assertEqual(none.item(), 0.0)
+        self.assertIsNone(lp3.grad)
+
+    def test_pilot_v4_config(self):
+        cfg = settings(HERE / "config_stage2_pilot_v4.json")
+        self.assertEqual(cfg["paths"]["init_model"], cfg["paths"]["ref_model"])
+        self.assertEqual(cfg["paths"]["init_model"], cfg["paths"]["orig_model"])
+        self.assertEqual(cfg["league"]["source_controllers"], {})
+        self.assertIn("planc106m", cfg["league"]["anchors"])
+        self.assertEqual(cfg["ppo"]["ability_floor_p"], 0.025)
+        self.assertEqual(cfg["ppo"]["self_opp_weight"], 0.0)
 
 
 if __name__ == "__main__":
