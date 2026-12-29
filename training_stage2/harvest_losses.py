@@ -83,6 +83,8 @@ def losses(db, mapping):
             if not data:
                 raise ValueError('missing frames')
             lines = zlib.decompress(data[0]).splitlines()
+            if not lines:
+                raise ValueError('empty frames')
             end = json.loads(lines[-1])
             if len(lines) != r['frames'] or not end['ended'] or end['winner'] != r['winner']:
                 raise ValueError('incomplete finish')
@@ -136,9 +138,30 @@ def exam_games(path, pairs=None):
     return list(games.values())
 
 
-def pool(pairs):
+def cumulative_pairs(previous, pairs):
+    """Keep earlier fixtures in their original order even if the DB was pruned."""
+    exam_games(previous)
+    rows = json.loads(previous.read_text())['games']
+    combined = {}
+    for row in rows:
+        if row['model_side'] != 0:
+            continue
+        mid = row['source_match']
+        if row['seed'] != 700000 + len(combined):
+            raise ValueError(f'unexpected legacy seed for match {mid}')
+        decks = (row['deck0'], row['deck1'])
+        if mid in pairs and pairs[mid] != decks:
+            raise ValueError(f'conflicting match ID {mid} between replay DB and frozen set')
+        combined[mid] = decks
+    combined.update(pairs)
+    return combined
+
+
+def pool(pairs, version=1):
     pain = {}
     for _, d in pairs.values():
+        if UNSUPPORTED_CARDS.intersection(d['cards']):
+            continue
         item = pain.setdefault(key(d), dict(**d, src='losses', tower=TOWER, weight=0))
         item['weight'] += 1
     base = {}
@@ -159,36 +182,52 @@ def pool(pairs):
             break
         if key(d) in base:
             strong.append(dict(base.pop(key(d)), src='snapshot'))
-    return dict(source_mix=dict(base=.55, losses=.30, snapshot=.15),
+    mix = (dict(base=.75, losses=.15, snapshot=.10) if version >= 2
+           else dict(base=.55, losses=.30, snapshot=.15))
+    return dict(source_mix=mix,
                 max_exact_deck_fraction=.04, decks=list(base.values())+list(pain.values())+strong)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--db', type=Path, default=PROBE/'recordings/replays.db')
-    ap.add_argument('--version', type=int, default=1)
+    ap.add_argument('--version', type=int, required=True)
     ap.add_argument('--out-dir', type=Path, default=DATA)
     args = ap.parse_args()
     if args.version < 1:
         ap.error("version must be positive")
     dest = args.out_dir
     dest.mkdir(parents=True, exist_ok=True)
+    path = dest/f'exam_my_losses_v{args.version}.json'
+    pool_path = dest/f'deck_pool_stage2_v{args.version}.json'
+    report = dest/f'harvest_losses_report_v{args.version}.json'
+    for target in (path, pool_path, report):
+        if target.exists():
+            ap.error(f'{target} already exists, choose a new version or output directory')
     db = sqlite3.connect(args.db.resolve().as_uri()+'?mode=ro', uri=True)
     try:
         pairs, reject = losses(db, names())
     finally:
         db.close()
+    previous_count = 0
+    if args.version > 1:
+        previous = dest/f'exam_my_losses_v{args.version - 1}.json'
+        if not previous.exists():
+            previous = DATA/previous.name
+        previous_count = json.loads(previous.read_text())['loss_count']
+        pairs = cumulative_pairs(previous, pairs)
     if not pairs:
         raise ValueError('No valid games')
-    path = dest/f'exam_my_losses_v{args.version}.json'
+    mixed = pool(pairs, args.version)
+    excluded = [mid for mid, (_, d) in pairs.items() if UNSUPPORTED_CARDS.intersection(d['cards'])]
     freeze(path, pairs, args.version)
     games = exam_games(path, pairs)
-    mixed = pool(pairs)
-    out = dict(losses=list(pairs), rejected=reject, exam_games=len(games),
+    out = dict(losses=list(pairs), added=list(pairs)[previous_count:], excluded_from_pool=excluded,
+               rejected=reject, exam_games=len(games), source_mix=mixed['source_mix'],
                roles=Counter(v for _,d in pairs.values() for v in d['forms'].values()),
                decks=Counter(d['src'] for d in mixed['decks']))
-    dump(dest/f'deck_pool_stage2_v{args.version}.json', mixed)
-    dump(dest/f'harvest_losses_report_v{args.version}.json', out)
+    dump(pool_path, mixed, exclusive=True)
+    dump(report, out, exclusive=True)
     print(out)
 
 

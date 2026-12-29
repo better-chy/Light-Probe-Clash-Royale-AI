@@ -85,7 +85,7 @@ def worker(wid, games, q):
     torch.manual_seed(args.seed * 1000 + wid)
     dev = torch.device("cuda")
     loaded, cand = PM.load(args.candidate, dev)
-    exam = PM.load(args.examiner or CFG["paths"]["orig_model"], dev)[1]
+    exam = PM.load(args.examiner or CFG["paths"]["ref_model"], dev)[1]
     tables = CFG["paths"]["tables"]
     costs = ability_costs(tables)
     SimPlanCSession.aliases = unit_aliases(tables, SimPlanCSession(loaded, owner=0).uvoc)
@@ -222,7 +222,7 @@ def main():
                    abilities_per_game=sum(r["cand_abilities"] for r in results) / len(results),
                    illegal=sum(r["info"]["illegal_total"] for r in results),
                    seconds=time.time() - t0, workers=W, battles=args.battles,
-                   seed=args.seed, candidate=args.candidate, examiner=args.examiner or CFG["paths"]["orig_model"], rule=args.rule,
+                   seed=args.seed, candidate=args.candidate, examiner=args.examiner or CFG["paths"]["ref_model"], rule=args.rule,
                    mirror=args.mirror, set=set_path, games=len(results), scored=n, win_rate=round(wr, 4),
                    ci95=[round(wr - 1.96 * se, 4), round(wr + 1.96 * se, 4)],
                    wins=sum(1 for x in res if x > 0), losses=sum(1 for x in res if x < 0), draws=sum(1 for x in res if x == 0),

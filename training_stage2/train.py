@@ -23,7 +23,7 @@ import time
 
 ap = argparse.ArgumentParser()
 ap.add_argument("config")
-ap.add_argument("name")
+ap.add_argument("name", nargs="?")
 ap.add_argument("--max-updates", type=int, default=0)
 ap.add_argument("--profile-only", action="store_true",
                 help="one frozen batch with backward, no optimizer steps or checkpoints")
@@ -37,6 +37,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from runtime import settings, configure_java
 configure_java()
 BASE = settings(args.config)
+args.name = args.name or BASE.get("run_name", "")
+if not os.path.isfile(os.path.join(BASE["paths"]["trainer_src"], BASE["paths"]["deck_pool_rel"])):
+    sys.exit("Missing deck pool. Harvest the requested version before starting training.")
+if args.init_model:
+    BASE["paths"]["init_model"] = os.path.realpath(args.init_model, strict=True)
 if not args.name.replace("_", "").replace("-", "").isalnum():
     sys.exit("invalid run name")
 if args.profile_only and (args.max_updates or args.start_update or args.start_step):
@@ -46,6 +51,12 @@ if not args.profile_only and args.max_updates <= 0 and args.max_hours <= 0:
 RUN = os.path.join(BASE["paths"]["runs"], args.name)
 if os.path.exists(os.path.join(RUN, "config.json")) or os.path.exists(os.path.join(RUN, "models")):
     sys.exit(f"run folder exists, refusing to overwrite: {RUN}")
+actor = BASE["actor"]
+if args.actors >= 0:
+    actor["n_actors"] = args.actors
+capacity = actor["n_actors"] * actor["max_pending"] * actor["segment_steps"] * actor["battles"]
+if capacity < BASE["ppo"]["batch_steps"] and BASE["ppo"]["self_opp_weight"] == 0:
+    sys.exit("actor queues cannot hold one candidate-only batch, increase max_pending or actors")
 SHM = f"/dev/shm/planc_{args.name}"
 if os.path.exists(SHM):
     sys.exit(f"shared workspace in use: {SHM}")
@@ -78,9 +89,7 @@ CFG["paths"].update(agent=os.path.join(RUN, "code/Light_probev1/agent"), trainer
                     work=os.path.join(RUN, "code/work"), shm=SHM,
                     deck_pool=os.path.join(RUN, "code/trainer", BASE["paths"]["deck_pool_rel"]))
 CFG["run"] = dict(name=args.name, started=time.strftime("%Y-%m-%d %H:%M:%S"), max_updates=args.max_updates, profile_only=args.profile_only,
-                  max_hours=args.max_hours, init_model=args.init_model, start_step=args.start_step, start_update=args.start_update)
-if args.actors >= 0:
-    CFG["actor"]["n_actors"] = args.actors
+                  max_hours=args.max_hours, init_model=CFG["paths"]["init_model"], start_step=args.start_step, start_update=args.start_update)
 json.dump(CFG, open(os.path.join(RUN, "config.json"), "w"), indent=1)
 for _p in ("work", "trainer", "crforge_python", "agent"):
     sys.path.insert(0, CFG["paths"][_p])
@@ -114,11 +123,13 @@ def main():
     torch.manual_seed(int(CFG["seed"]))
     dev = torch.device("cuda:0")
     orig = CFG["paths"]["orig_model"]
-    raw = PM.raw_checkpoint(orig)
+    # Checkpoint metadata follows our policy's lineage, never the opponent.
+    base = CFG["paths"]["init_model"]
+    raw = PM.raw_checkpoint(base)
     base_cfg, base_step = raw["cfg"], int(raw.get("step", 0))
-    import hashlib
-    base_sha = hashlib.sha256(open(orig, "rb").read()).hexdigest()
-    loaded, net = PM.load(args.init_model or orig, dev)
+    loaded, net = PM.load(base, dev)
+    base_sha = loaded.checkpoint_sha256
+    del raw
     learner = Learner(CFG, net, dev)
     learner.step, learner.update = int(args.start_step), int(args.start_update)
     if args.init_model:
@@ -132,7 +143,8 @@ def main():
     ema_d = float(CFG["ppo"].get("ema_decay", 0.98))
     ctl_path, ctl_seen, gate_scale = os.path.join(RUN, "control.json"), 0, float(os.environ.get("GATE_SCALE", "1"))
     lr_end = float(CFG["ppo"].get("lr_end_scale", 1.0))                     # lr falls in a line to lr * this at max_hours
-    say(f"run {args.name}: original {os.path.basename(orig)} sha {base_sha[:12]} step {base_step}; "
+    say(f"run {args.name}: init {os.path.basename(base)} sha {base_sha[:12]} step {base_step}; "
+        f"ref {CFG['paths']['ref_model']} opponent {orig}; "
         f"{CFG['actor']['n_actors']} actors x {CFG['actor']['battles']} battles")
     env = dict(os.environ, CUDA_VISIBLE_DEVICES="0", OMP_NUM_THREADS="1",
                MKL_NUM_THREADS="1", PLANC_PASS_COST=str(CFG["actor"].get("pass_cost", 100000)),

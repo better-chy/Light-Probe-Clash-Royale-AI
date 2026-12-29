@@ -19,6 +19,28 @@ import torch
 import planc_model as PM
 
 
+def conditional_card_kl(logits, ref_logp, legal):
+    """Per-row forward KL conditioned on wait or a legal hand play.
+
+    Slice before normalization so no gradient can reach ability logits.
+    Reference log-probabilities differ from logits by a row constant.
+    """
+    mask = legal[:, :5].bool()
+
+    def normalized(x):
+        x = x[:, :5]
+        if x.dtype in (torch.float16, torch.bfloat16):
+            x = x.float()
+        # Empty rows are sequence padding. Never softmax a row of -inf.
+        x = x.masked_fill(~mask, -torch.inf)
+        x = torch.where(mask.any(1, keepdim=True), x, 0.)
+        return x.log_softmax(1).masked_fill(~mask, 0.)
+
+    lp = normalized(logits)
+    ref = normalized(ref_logp.detach())
+    return (lp.exp() * (lp - ref)).sum(1)
+
+
 def gae(rew, val, done, last_v, gamma, lam, trunc=None):
     """The author's GAE (cr_ai/train/ppo.py: gae). trunc: a cut match's last decision bootstraps from its own value."""
     T = rew.shape[0]
@@ -438,9 +460,12 @@ class Learner:
         p_c = lp_c.exp()
         zc = torch.zeros_like(p_c)
         lp_cs = torch.where(cm, lp_c, zc)                                    # illegal options: -inf -> 0 before any product
-        ref_cs = torch.where(cm, g["ref_c"].nan_to_num(neginf=-30.0).clamp(min=-30.0), zc)
         ent_c = -((p_c * lp_cs).sum(1) * m).sum() / nv
-        kl_c = ((p_c * (lp_cs - ref_cs)).sum(1) * m).sum() / nv
+        if pc.get("kl_ref_exclude_ability", False):
+            kl_c = (conditional_card_kl(pol, g["ref_c"], cm) * m).sum() / nv
+        else:
+            ref_cs = torch.where(cm, g["ref_c"].nan_to_num(neginf=-30.0).clamp(min=-30.0), zc)
+            kl_c = ((p_c * (lp_cs - ref_cs)).sum(1) * m).sum() / nv
         beta = float(pc["kl_ref"])
         loss = pg + pc["vf_coef"] * vf - pc["ent_card"] * ent_c - pc["ent_place"] * ent_p + beta * (kl_c + kl_p)
         with torch.no_grad():

@@ -9,11 +9,12 @@ import numpy as np
 import torch
 
 from runtime import CONFIG, HERE
-from harvest_losses import DATA, decode_parameter, exam_games, freeze
+from harvest_losses import DATA, decode_parameter, exam_games, freeze, pool
 
 sys.path.insert(0, str(HERE.parent / "Light_probev1/agent"))
 from league import League, capped_share, draw_episode
-from rollout import live_rule_card
+from rollout import live_rule_card, reference_rows
+from learner import conditional_card_kl
 
 
 class Stage2Tests(unittest.TestCase):
@@ -70,11 +71,39 @@ class Stage2Tests(unittest.TestCase):
         bad = [i for i, d in enumerate(pool["decks"]) if UNSUPPORTED_CARDS.intersection(d["cards"])]
         self.assertEqual(bad, [])
 
+    def test_v2_pool_mix(self):
+        p = pool({}, version=2)
+        self.assertEqual(p["source_mix"], {"base": .75, "losses": .15, "snapshot": .10})
+        self.assertTrue(all("Mirror" not in d["cards"] for d in p["decks"]))
+
     def test_gate0_marginals(self):
         lp = torch.tensor([[.5, .2, .1, 0., 0., .05, .15]]).log().expand(1000, -1)
         u = (torch.arange(1000) + .5) / 1000
         self.assertEqual(torch.bincount(live_rule_card(lp, u)).tolist(), [500, 300, 0, 0, 0, 50, 150])
         self.assertEqual(torch.bincount(live_rule_card(lp, u, native=False)).tolist(), [500, 500])
+
+    def test_ability_kl_is_excluded(self):
+        logits = torch.tensor([[0.3, -0.2, 0.0, 0.1, -0.1, 3.0, -2.0]], requires_grad=True)
+        ref = torch.tensor([[0.0, -0.1, 0.2, 0.0, -0.2, -4.0, 4.0]])
+        kl = conditional_card_kl(logits, ref, torch.ones_like(logits, dtype=torch.bool)).sum()
+        kl.backward()
+        self.assertTrue(torch.isfinite(kl))
+        self.assertEqual(logits.grad[0, 5:].abs().max().item(), 0.0)
+        self.assertGreater(logits.grad[0, :5].abs().sum().item(), 0.0)
+
+    def test_distinct_reference_forward_rows(self):
+        ref = object()
+        cur, orig, anchor = object(), object(), object()
+        rows, slices = reference_rows(
+            {"cur": cur, "orig": orig, "u280": anchor}, ref,
+            {"cur": [0, 1], "orig": [2], "u280": [3]}, [0, 1])
+        self.assertEqual(rows, [0, 1])
+        self.assertEqual(slices, {})
+        rows, slices = reference_rows(
+            {"cur": cur, "orig": ref, "u280": anchor}, ref,
+            {"cur": [0], "orig": [2], "u280": [3]}, [0])
+        self.assertEqual(rows, [0, 2])
+        self.assertEqual(slices["orig"], slice(1, 2))
 
 
 if __name__ == "__main__":

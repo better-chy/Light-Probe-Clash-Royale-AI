@@ -20,11 +20,13 @@ import sys
 import time
 from types import SimpleNamespace
 
-RUN, AID = sys.argv[1], int(sys.argv[2])
-CFG = json.load(open(os.path.join(RUN, "config.json")))
-for _p in ("work", "trainer", "crforge_python", "agent"):
-    sys.path.insert(0, CFG["paths"][_p])
-SHM = CFG["paths"]["shm"]
+if __name__ == "__main__":
+    RUN, AID = sys.argv[1], int(sys.argv[2])
+    with open(os.path.join(RUN, "config.json")) as f:
+        CFG = json.load(f)
+    for _p in ("work", "trainer", "crforge_python", "agent"):
+        sys.path.insert(0, CFG["paths"][_p])
+    SHM = CFG["paths"]["shm"]
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
@@ -133,6 +135,13 @@ class Segment:
         os.replace(tmp, os.path.join(seg_dir, base + ".npz"))
 
 
+def own_records(recs, battles):
+    """Map each candidate's physical seat to one consecutive battle column."""
+    if len(recs) != len(battles):
+        raise ValueError("expected exactly one candidate record per battle")
+    return {b: recs[2 * b + battle.spec.agent] for b, battle in enumerate(battles)}
+
+
 def main():
     torch.manual_seed(int(CFG["seed"]) * 1000 + AID)
     torch.set_num_threads(1)
@@ -140,10 +149,10 @@ def main():
     rng = np.random.default_rng(int(CFG["seed"]) * 1000 + AID)
     dev = torch.device(CFG["actor_device"])
     A, P = CFG["actor"], CFG["ppo"]
-    orig = CFG["paths"]["orig_model"]
-    loaded, cur = PM.load(orig, dev)
+    loaded, cur = PM.load(CFG["paths"]["init_model"], dev)
     H = cur.H
-    ref = PM.load(CFG["paths"].get("ref_model") or orig, dev)[1] if float(P["kl_ref"]) > 0 else None
+    ref_path = CFG["paths"]["ref_model"]
+    ref = PM.load(ref_path, dev)[1] if float(P["kl_ref"]) > 0 else None
     w = Weights(cur)
     while not w.refresh():
         if stopped():
@@ -163,13 +172,10 @@ def main():
     lw = np.zeros(S, np.float32)
 
     def ensure_hist(hid):
-        if hid == "orig" and runner.ref is not None and CFG["paths"]["ref_model"] == orig:
-            # Original-opponent seats and the KL reference use identical frozen weights.
-            groups[hid] = runner.ref
         if hid not in groups:
             path = next(h["path"] for h in state.league["hist"] if h["id"] == hid)
-            groups[hid] = Group(hid, PM.load(path, dev)[1], S, H, dev, "sample")
-            log("loaded snapshot", hid)
+            runner.add_opponent(hid, path, ref_path)
+            log("snapshot", hid, path, "shares KL forward", groups[hid] is runner.ref)
 
     rotation = (DeckRotation(len(decks), int(A["n_actors"]), AID, int(CFG["seed"]))
                 if CFG["league"].get("deck_rotation") else None)
@@ -178,11 +184,13 @@ def main():
     # as much as full ones. The version is drawn with the league's own chances (PFSP) and serves hold_matches matches,
     # then a new draw; over the run and all workers the mix of opponents stays the same.
     held = SimpleNamespace(id=None, n=0)
+    own_only = float(P["self_opp_weight"]) == 0.
 
     def start(b):
         spec = draw_episode(rng, state.league, decks, rotation)
         if spec["opp"] != "cur":
-            if CFG["actor"].get("one_snapshot", False):
+            pinned = decks[spec["deck"]]["src"] in state.league.get("source_controllers", {})
+            if CFG["actor"].get("one_snapshot", False) and not pinned:
                 if held.id is None or held.n >= int(CFG["actor"].get("hold_matches", 12)):
                     held.id, held.n = spec["opp"], 0
                 held.n += 1
@@ -197,7 +205,7 @@ def main():
         for q in (0, 1):
             sid = 2 * b + q
             runner.ctrl[sid] = "cur" if (q == a or spec["opp"] == "cur") else spec["opp"]
-            runner.record[sid] = runner.ctrl[sid] == "cur"
+            runner.record[sid] = q == a or (not own_only and runner.ctrl[sid] == "cur")
             lw[sid] = 1.0 if q == a else float(P["self_opp_weight"])
         battles[b].t0 = time.time()
         battles[b].version0 = w.version
@@ -207,8 +215,11 @@ def main():
     seg_dir = os.path.join(SHM, "segments")
     os.makedirs(seg_dir, exist_ok=True)
     T, L = int(A["segment_steps"]), int(P["seq_len"])
-    ep_step = np.zeros(S, np.int64)
-    seg, t, n_seg = Segment(T, S), 0, 0
+    # In single-deck mode one trajectory per battle suffices, including
+    # across side changes. Keep the physical indices for LSTM inference.
+    columns = E if own_only else S
+    ep_step = np.zeros(columns, np.int64)
+    seg, t, n_seg = Segment(T, columns), 0, 0
     version = w.version
     t_rate, n_dec = time.time(), 0
     polite, busy = os.environ.get("PLANC_POLITE") == "1", os.path.join(SHM, "LEARNING")
@@ -216,9 +227,11 @@ def main():
         while polite and os.path.exists(busy) and not stopped():      # shares the learner's card: learning goes first
             time.sleep(0.05)
         recs, ended = runner.step()
+        if own_only:
+            recs = own_records(recs, battles)
         n_dec += len(recs)
         if t == T:
-            last_v, last_ok = np.zeros(S, np.float32), np.zeros(S, bool)
+            last_v, last_ok = np.zeros(columns, np.float32), np.zeros(columns, bool)
             for sid, r in recs.items():
                 last_v[sid], last_ok[sid] = r["value"], True
             seg.write(seg_dir, AID, n_seg, version, last_v, last_ok)
@@ -236,14 +249,14 @@ def main():
                 state.league = json.load(open(os.path.join(SHM, "league.json")))
             except Exception:                          # noqa: BLE001  (being replaced)
                 pass
-            seg, t = Segment(T, S), 0
+            seg, t = Segment(T, columns), 0
             version = w.version
-        seg.store(t, recs, lambda sid: lw[sid], ep_step, L)
+        seg.store(t, recs, lambda sid: 1.0 if own_only else lw[sid], ep_step, L)
         for b, info in ended:
             bt = battles[b]
             a = bt.spec.agent
-            for q in (0, 1):
-                sid = 2 * b + q
+            for q in ((a,) if own_only else (0, 1)):
+                sid = b if own_only else 2 * b + q
                 if seg.valid[t, sid]:
                     seg.done[t, sid] = True
                     res = outcome(info, q, bt.s)

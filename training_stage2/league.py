@@ -58,6 +58,8 @@ class League:
             pool = json.load(f)
         self.cap = float(pool.get("max_exact_deck_fraction", 1.0))
         self.mix = pool["source_mix"]
+        if cfg.get("source_mix", self.mix) != self.mix:
+            raise ValueError("deck pool shares do not match the training config")
         if self.cap < 1:
             from harvest_losses import key
             if len(set(map(key, self.decks))) != len(self.decks):
@@ -69,6 +71,9 @@ class League:
         # permanent opponents: the original, plus the models listed in the config ("anchors": id -> file)
         self.snaps = st.get("snaps") or ([dict(id="orig", path=orig_path, step=0, kind="orig")]
                                          + [dict(id=k, path=v, step=0, kind="anchor") for k, v in (cfg.get("anchors") or {}).items()])
+        routes = cfg.get("source_controllers", {})
+        if set(routes) - self.mix.keys() or set(routes.values()) - {s["id"] for s in self.snaps}:
+            raise ValueError("unknown source or opponent in source_controllers")
         self.hist = st.get("hist") or {s["id"]: [0.0, 0.0] for s in self.snaps}   # id -> [decayed wins (draw = 0.5), decayed games]
         self.deck_w = np.asarray(st.get("deck_w") or np.zeros(n))
         self.deck_n = np.asarray(st.get("deck_n") or np.zeros(n))
@@ -129,11 +134,13 @@ class League:
         return True
 
     def publish(self):
-        d = dict(opponents=self.cfg["opponents"], hist=[dict(id=s["id"], path=s["path"], w=float(w))
+        d = dict(opponents=self.cfg["opponents"], source_controllers=self.cfg.get("source_controllers", {}),
+                 hist=[dict(id=s["id"], path=s["path"], w=float(w))
                                                          for s, w in zip(self.snaps, self.hist_weights())],
                  deck_probs=self.deck_probs().tolist())
         p = os.path.join(self.run, "league.json")
-        json.dump(d, open(p + ".tmp", "w"))
+        with open(p + ".tmp", "w") as f:
+            json.dump(d, f)
         os.replace(p + ".tmp", p)
 
     def summary(self):
@@ -172,6 +179,7 @@ def draw_episode(rng, league_pub, decks, rotation=None):
         p = np.asarray(league_pub["deck_probs"])
         di = int(rng.choice(len(p), p=p / p.sum()))
     dk = decks[di]
+    opp = league_pub.get("source_controllers", {}).get(dk["src"], opp)
     if dk["src"] == "snapshot" and opp == "cur":
         hist = league_pub["hist"]
         weights = np.array([h["w"] for h in hist])

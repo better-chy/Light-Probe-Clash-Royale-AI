@@ -88,3 +88,19 @@ python monitor_smoke.py "$out/power_frozen.csv" bash run_train.sh "$cfg" m1_powe
 `harvest_losses.py` is only needed to build datasets from local replays.
 Use a separate output directory and a new version for a new harvest.
 See `feature_audit_v1.md` for the skill probability measurements.
+
+## Pilot v3 preparation
+
+The 100-game replay database must be idle before harvesting. After the user
+confirms that the real matches have finished, run one command from WSL.
+
+```bash
+python -B harvest_losses.py --version 2 --out-dir data
+```
+
+This creates `exam_my_losses_v2.json`, `deck_pool_stage2_v2.json`, and the
+matching report. It refuses to overwrite an existing version and leaves v1
+untouched. Mirror decks are excluded from the v2 training pool. The prepared
+v3 config uses the external EntityV2 checkpoint as the permanent opponent,
+u280 as the KL reference and anchor opponent, and writes a future run under
+`/mnt/e/cr_train_runs/pilot_v3`.

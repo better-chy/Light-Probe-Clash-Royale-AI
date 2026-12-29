@@ -95,6 +95,18 @@ class Group:
         self.c[sid] = 0
 
 
+def reference_rows(groups, ref, by_group, recorded):
+    """KL rows first. Only controllers sharing the exact frozen Group may join."""
+    rows, slices = list(recorded), {}
+    for name, indices in by_group.items():
+        if groups[name] is ref:
+            slices[name] = slice(len(rows), len(rows) + len(indices))
+            rows.extend(indices)
+    if len(set(rows)) != len(rows):
+        raise ValueError("a frozen opponent cannot be a recorded policy stream")
+    return rows, slices
+
+
 class Runner:
     """Steps many battles together. Streams are numbered battle*2 + seat."""
 
@@ -106,6 +118,16 @@ class Runner:
         self.S = 2 * len(battles)
         self.ctrl = [None] * self.S          # controller name per stream
         self.record = np.zeros(self.S, bool)  # streams whose data the trainer keeps
+
+    def add_opponent(self, name, path, ref_path):
+        """Paths are canonicalized by runtime.settings. Never alias by role name."""
+        if self.ref is not None and path == ref_path:
+            self.groups[name] = self.ref
+        else:
+            net = PM.load(path, self.device)[1]
+            if net.H != self.groups["cur"].net.H:
+                raise ValueError("incompatible opponent hidden size")
+            self.groups[name] = Group(name, net, self.S, net.H, self.device, "sample")
 
     def reset_stream_states(self, b):
         for q in (0, 1):
@@ -153,11 +175,9 @@ class Runner:
         rec_idx = [i for i, sid in enumerate(sids) if self.record[sid]]
         ref_card_lp = None
         ref_out = None
-        # Run u280 once for both the recorded streams and its opponent seats.
-        # Streams are disjoint. Each retains a separate LSTM row.
+        shared = {}
         if self.ref is not None and rec_idx:
-            orig_idx = by_group.get("orig", []) if self.groups.get("orig") is self.ref else []
-            ref_idx = rec_idx + orig_idx
+            ref_idx, shared = reference_rows(self.groups, self.ref, by_group, rec_idx)
             it = torch.as_tensor(ref_idx, device=self.device)
             st = torch.as_tensor(sids[ref_idx], device=self.device)
             o = {k: v[it] for k, v in o_all.items()}
@@ -169,10 +189,10 @@ class Runner:
         for gname, idx in by_group.items():
             g = self.groups[gname]
             it = torch.as_tensor(idx, device=self.device)
-            if g is self.ref and ref_out is not None:
-                offset = len(rec_idx)
-                out = {k: ref_out[k][offset:] for k in ("h", "f16", "skip", "hand")}
-                lp, v = rlp[offset:], rv[offset:]
+            if gname in shared:
+                rows = shared[gname]
+                out = {k: ref_out[k][rows] for k in ("h", "f16", "skip", "hand")}
+                lp, v = rlp[rows], rv[rows]
             else:
                 st = torch.as_tensor(sids[idx], device=self.device)
                 o = o_all if len(idx) == n else {k: v[it] for k, v in o_all.items()}
