@@ -1,0 +1,782 @@
+{
+ "title": "Mastermind v1 零训练摸底考",
+ "experiment": "mastermind_eval_v1",
+ "repository_revision": "2e83a60828b10ad3b141690de571554ebedd6e57",
+ "upstream": {
+  "url": "https://github.com/Mr-Badass2/mastermind-v1",
+  "commit": "ca07ef4e56e1af3bc80d3e6a61b13f8f03bda0f8",
+  "runtime": {
+   "name": "Mastermind v1",
+   "kind": "mastermind-v1",
+   "license": "AGPL-3.0-only",
+   "runtime": "torch",
+   "checkpoint": "mastermind_v1.pt",
+   "weights_sha256": "b6cdfdbeb722ad5202749f63187d874ef12c1113d7c7d38af689fc4946186514",
+   "tables_sha256": "cae81bb2f7bc44603aacb1c399b3f40faf4fe5724f3be24a70be196a652d9f7e",
+   "device": "cuda:0",
+   "dtype": "bfloat16",
+   "gate_temp": 1.0,
+   "cand_temp": 0.25,
+   "tile_temp": 0.25,
+   "cand_top_p": 0.9,
+   "tile_top_p": 0.9
+  },
+  "torch": "2.5.1+cu124",
+  "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU"
+ },
+ "sha256": {
+  "Kylmaro-PlanC-u280.pt": "bae7ce0d1844835ef3d23a3d1c50fb1904f0fe83687a3a8293a01549ec49d676",
+  "PlanC-EntityV2-106780410.pt": "a0d98905dcdb51c50def569b33c96351b5f7ce6d17078ef439e19d7ac75ac0b3",
+  "mastermind_v1.pt": "b6cdfdbeb722ad5202749f63187d874ef12c1113d7c7d38af689fc4946186514",
+  "tables.json.gz": "cae81bb2f7bc44603aacb1c399b3f40faf4fe5724f3be24a70be196a652d9f7e",
+  "exam_my_losses_v2.json": "eb755c0368657a86393d65114bf2a318c23faf43a1e8122d00826e319c4c1711",
+  "exam_set_v1.json": "a57e618207e27a238aaaa2e78bbf10c0a5ea88fc6d3d185d23307863b619e7c9",
+  "deck_pool_planc.json": "9d8a5c5bf2375a216051c3b6b3683b37ac0bb2b2c411c74d3007eeb04a0f2881",
+  "compare_exams.py": "bf1f010fd9f5f085b5057c28f10b8bc4a00e9329be7607d1cb84f152ed86e500"
+ },
+ "compatibility": {
+  "pinned_crforge": "00739ac285fd7499d1c2d051376b86f1d1e3b25c",
+  "local_crforge": "d24881078deb48a8266b8d921da9b5179147d7f5",
+  "tables": "17.456.261213",
+  "schema_used": 4,
+  "local_schema": 5,
+  "field_registry": [
+   "1.1",
+   "1.2"
+  ],
+  "seat_ints": 7024,
+  "header_ints": 224,
+  "entity_ints": 34,
+  "actions": 2307,
+  "mask_rule": 2,
+  "decision_ticks": 5,
+  "queue": "两版字段布局一致，语义不同。Schema 4 暴露完整己方后续牌序，Schema 5 对开局尚不可知的位置填 -1。Mastermind 读取 queue，Plan C 的 Seat.frame 仅取 next_card。两版战斗逻辑也有差异，故另测同版对照。",
+  "levels": "bot.begin 传入实战卡等。encoder.py 依实战等级查伤害和生命表，塔血比例用当前值除以最大值，绝对血量和伤害除以 1.10 ** (双方国王塔平均等级 - 11) 后再缩放。11 级是参考等级，16 级可能存在分布偏移。镜像两级均同步设置双方卡等和塔等。",
+  "isolation": "/mnt/e/cr_train_runs/crforge_mm",
+  "original_model_replaced": false
+ },
+ "protocol": {
+  "examiner": "Kylmaro-PlanC-u280.pt",
+  "rule": "live",
+  "seed": 77,
+  "mm": "原版 bot.py 默认采样参数，严格加载，CUDA BF16。只传本方座位。",
+  "planc": "rollout.live_rule_card(native=True) + 最高分合法格。只做推理。",
+  "rng": "按行号对 workers 取模分片，torch.manual_seed(77000+wid)，每帧按首个活跃座位顺序为两方各抽一次。Mastermind 使用 numpy.default_rng([77,entry,cand_seat])。同步批次逐局锁定首次终局并排除后续重置。与历史异步补位的逐帧随机序列可能不同。",
+  "comparison": "compare_exams.py baseline candidate。逐局校验牌组索引、种子、座位和显式牌组，同引擎另校验双方实牌。胜率计平局半分，差值为候选减对照，按换边组配对自助抽样 5000 次，种子 0，区间为百分位 95% CI，单位为百分点。历史基线仅作跨版本参照。",
+  "ability": "abilities_per_game 沿用 exam.py 的合法技能动作次数/局。observed_per_game 为己方场上可见的 ability_ticks 去重次数/局，施法后单位立即消失可能漏记，作为保守下界。refused 是掩码拒单。延迟执行拒单另列，4 为已判胜负，1004 为国王塔消失，1006 为未找到英雄或槽位。",
+  "loss_pairs": 42,
+  "general_pairs": 500,
+  "pool_rows": 931,
+  "general_unique_deck_indices": 339,
+  "mirror_and_queen": "取通用卷前 50 组，镜像双方均用大骷髅锤。女皇为原生冠军，只有 Tesla 和 Skeletons 标记 evo。",
+  "queen_ids": {
+   "Xbow": 1606,
+   "ArcherQueen": 20,
+   "Tesla": 1452,
+   "Skeletons": 1388,
+   "Knight": 922,
+   "ElectroSpirit": 416,
+   "Log": 959,
+   "Fireball": 519
+  },
+  "furnace": {
+   "cards": [
+    "FirespiritHut",
+    "ElectroWizard",
+    "GiantSkeleton",
+    "Assassin",
+    "RageBarbarian",
+    "BattleRam",
+    "Heal",
+    "Arrows"
+   ],
+   "forms": {
+    "FirespiritHut": "evo",
+    "BattleRam": "evo",
+    "ElectroWizard": "hero"
+   }
+  }
+ },
+ "frozen": {
+  "loss": {
+   "path": "pilot_v3_pre/u280_losses_v2.json",
+   "sha256": "1b23dcc7b25402a279c8e55c1fd7fd1494596292305a9963ed8e122ac440b66f",
+   "games": 84,
+   "wins": 42,
+   "losses": 42,
+   "draws": 0,
+   "win_rate": 0.5,
+   "seat_win_rate": {
+    "0": 0.5,
+    "1": 0.5
+   },
+   "abilities_per_game": 0.0119048,
+   "cand_abilities": 1,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0
+  },
+  "general": {
+   "path": "m1/base_general.json",
+   "sha256": "d96eaad747f7220f005837cec64d793f626a1d8845f9b35d2e2766adc4e8f3ea",
+   "games": 1000,
+   "wins": 597,
+   "losses": 403,
+   "draws": 0,
+   "win_rate": 0.597,
+   "seat_win_rate": {
+    "0": 0.598,
+    "1": 0.596
+   },
+   "abilities_per_game": 0.019,
+   "cand_abilities": 19,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0
+  },
+  "mirror": {
+   "path": "pilot_v3_r2/acceptance/u280_mirror.json",
+   "sha256": "c2e58cc890c6f2b6676cf440f890fc42be5611fd41817c0472e0f1dc2e4a6e9e",
+   "games": 100,
+   "wins": 50,
+   "losses": 50,
+   "draws": 0,
+   "win_rate": 0.5,
+   "seat_win_rate": {
+    "0": 0.5,
+    "1": 0.5
+   },
+   "abilities_per_game": 0.03,
+   "cand_abilities": 3,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0
+  }
+ },
+ "results": {
+  "smoke": {
+   "win_rate_pair_ci95": null,
+   "level": 16,
+   "model": "mastermind_v1.pt",
+   "hero": "ElectroWizardHero",
+   "games": 2,
+   "wins": 2,
+   "losses": 0,
+   "draws": 0,
+   "win_rate": 1.0,
+   "seat_win_rate": [
+    1.0,
+    1.0
+   ],
+   "abilities_per_game": 1.5,
+   "cand_abilities": 3,
+   "observed_casts": 3,
+   "observed_per_game": 1.5,
+   "games_with_observed_cast": 2,
+   "legal_frames": 224,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {},
+     "last_ability_run_refusal": {}
+    },
+    "examiner": {
+     "last_run_refusal": {},
+     "last_ability_run_refusal": {}
+    }
+   },
+   "workers": 1,
+   "battles": 2,
+   "raw_sha256": "ba3c2ee8949e3be98eb3a922ef91e675cca4c3a5797b3e58767da3e61da0a9e8"
+  },
+  "loss": {
+   "win_rate_pair_ci95": [
+    0.7142857,
+    0.8809524
+   ],
+   "level": 16,
+   "model": "mastermind_v1.pt",
+   "hero": "ElectroWizardHero",
+   "games": 84,
+   "wins": 67,
+   "losses": 17,
+   "draws": 0,
+   "win_rate": 0.797619,
+   "seat_win_rate": [
+    0.8571429,
+    0.7380952
+   ],
+   "abilities_per_game": 1.4642857,
+   "cand_abilities": 123,
+   "observed_casts": 120,
+   "observed_per_game": 1.4285714,
+   "games_with_observed_cast": 57,
+   "legal_frames": 8404,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 8
+     },
+     "last_ability_run_refusal": {
+      "1006": 1
+     }
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 18
+     },
+     "last_ability_run_refusal": {
+      "1006": 3
+     }
+    }
+   },
+   "workers": 2,
+   "battles": 30,
+   "raw_sha256": "ab5266915fc706763c3fd91c7cad02287ebbbc5420771f1b16cb4f930c83fdbf"
+  },
+  "general": {
+   "win_rate_pair_ci95": [
+    0.816,
+    0.863
+   ],
+   "level": 16,
+   "model": "mastermind_v1.pt",
+   "hero": "ElectroWizardHero",
+   "games": 1000,
+   "wins": 839,
+   "losses": 161,
+   "draws": 0,
+   "win_rate": 0.839,
+   "seat_win_rate": [
+    0.842,
+    0.836
+   ],
+   "abilities_per_game": 1.489,
+   "cand_abilities": 1489,
+   "observed_casts": 1481,
+   "observed_per_game": 1.481,
+   "games_with_observed_cast": 729,
+   "legal_frames": 94508,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 69
+     },
+     "last_ability_run_refusal": {
+      "1006": 5
+     }
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 232
+     },
+     "last_ability_run_refusal": {
+      "1006": 14,
+      "1004": 2
+     }
+    }
+   },
+   "workers": 6,
+   "battles": 28,
+   "raw_sha256": "8c9fc8c75c65be772a0fb9bc39281c34990eb1a73744496675462b82f4e3e90f"
+  },
+  "mirror": {
+   "win_rate_pair_ci95": [
+    0.8,
+    0.92
+   ],
+   "level": 16,
+   "model": "mastermind_v1.pt",
+   "hero": "ElectroWizardHero",
+   "games": 100,
+   "wins": 86,
+   "losses": 14,
+   "draws": 0,
+   "win_rate": 0.86,
+   "seat_win_rate": [
+    0.86,
+    0.86
+   ],
+   "abilities_per_game": 1.44,
+   "cand_abilities": 144,
+   "observed_casts": 143,
+   "observed_per_game": 1.43,
+   "games_with_observed_cast": 83,
+   "legal_frames": 11537,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 7
+     },
+     "last_ability_run_refusal": {
+      "1006": 1
+     }
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 17
+     },
+     "last_ability_run_refusal": {}
+    }
+   },
+   "workers": 4,
+   "battles": 25,
+   "raw_sha256": "c36ab3a34c587d5950b6a35b8a2756cdfba346b7452245ea2021c90bb23e9d85"
+  },
+  "mirror11": {
+   "win_rate_pair_ci95": [
+    0.74,
+    0.9
+   ],
+   "level": 11,
+   "model": "mastermind_v1.pt",
+   "hero": "ElectroWizardHero",
+   "games": 100,
+   "wins": 82,
+   "losses": 18,
+   "draws": 0,
+   "win_rate": 0.82,
+   "seat_win_rate": [
+    0.78,
+    0.86
+   ],
+   "abilities_per_game": 1.42,
+   "cand_abilities": 142,
+   "observed_casts": 140,
+   "observed_per_game": 1.4,
+   "games_with_observed_cast": 82,
+   "legal_frames": 11562,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 6
+     },
+     "last_ability_run_refusal": {
+      "1006": 1
+     }
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 27
+     },
+     "last_ability_run_refusal": {}
+    }
+   },
+   "workers": 4,
+   "battles": 25,
+   "raw_sha256": "4e6f937fdb0322db7368a7133a99913449b192aaebd98abb37ffc78a722da27f"
+  },
+  "queen": {
+   "win_rate_pair_ci95": [
+    0.78,
+    0.93
+   ],
+   "level": 16,
+   "model": "mastermind_v1.pt",
+   "hero": "ArcherQueen",
+   "games": 100,
+   "wins": 86,
+   "losses": 14,
+   "draws": 0,
+   "win_rate": 0.86,
+   "seat_win_rate": [
+    0.82,
+    0.9
+   ],
+   "abilities_per_game": 4.72,
+   "cand_abilities": 472,
+   "observed_casts": 467,
+   "observed_per_game": 4.67,
+   "games_with_observed_cast": 100,
+   "legal_frames": 25497,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 9
+     },
+     "last_ability_run_refusal": {
+      "1006": 1
+     }
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 23
+     },
+     "last_ability_run_refusal": {
+      "1006": 3
+     }
+    }
+   },
+   "workers": 2,
+   "battles": 25,
+   "raw_sha256": "6b587925c6ec29199c7dc20f7e8248cef3de1362901d17871d7cb23457b0fd66"
+  },
+  "planqueen": {
+   "win_rate_pair_ci95": [
+    0.27,
+    0.49
+   ],
+   "level": 16,
+   "model": "PlanC-EntityV2-106780410.pt",
+   "hero": "ArcherQueen",
+   "games": 100,
+   "wins": 38,
+   "losses": 62,
+   "draws": 0,
+   "win_rate": 0.38,
+   "seat_win_rate": [
+    0.36,
+    0.4
+   ],
+   "abilities_per_game": 4.6,
+   "cand_abilities": 460,
+   "observed_casts": 444,
+   "observed_per_game": 4.44,
+   "games_with_observed_cast": 100,
+   "legal_frames": 19146,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 23
+     },
+     "last_ability_run_refusal": {
+      "1006": 11
+     }
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 18
+     },
+     "last_ability_run_refusal": {
+      "1006": 2
+     }
+    }
+   },
+   "workers": 2,
+   "battles": 25,
+   "raw_sha256": "c3c02efe74508befa62ffd84c4ac024df88a2252c1bf2f55b5b22ca5c4af1c0e"
+  },
+  "base11": {
+   "win_rate_pair_ci95": [
+    0.42,
+    0.61
+   ],
+   "level": 11,
+   "model": "Kylmaro-PlanC-u280.pt",
+   "hero": "ElectroWizardHero",
+   "games": 100,
+   "wins": 52,
+   "losses": 48,
+   "draws": 0,
+   "win_rate": 0.52,
+   "seat_win_rate": [
+    0.42,
+    0.62
+   ],
+   "abilities_per_game": 0.01,
+   "cand_abilities": 1,
+   "observed_casts": 1,
+   "observed_per_game": 0.01,
+   "games_with_observed_cast": 1,
+   "legal_frames": 10472,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 17
+     },
+     "last_ability_run_refusal": {}
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 23
+     },
+     "last_ability_run_refusal": {}
+    }
+   },
+   "workers": 4,
+   "battles": 25,
+   "raw_sha256": "640396bf966d42d83ccf722e0f55261617f7d69612c79327bc8f12f04a45122c"
+  },
+  "control_loss": {
+   "win_rate_pair_ci95": [
+    0.3571429,
+    0.5833333
+   ],
+   "level": 16,
+   "model": "Kylmaro-PlanC-u280.pt",
+   "hero": "ElectroWizardHero",
+   "games": 84,
+   "wins": 39,
+   "losses": 45,
+   "draws": 0,
+   "win_rate": 0.4642857,
+   "seat_win_rate": [
+    0.4761905,
+    0.452381
+   ],
+   "abilities_per_game": 0.0238095,
+   "cand_abilities": 2,
+   "observed_casts": 1,
+   "observed_per_game": 0.0119048,
+   "games_with_observed_cast": 1,
+   "legal_frames": 8378,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 22
+     },
+     "last_ability_run_refusal": {}
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 21
+     },
+     "last_ability_run_refusal": {
+      "1006": 2
+     }
+    }
+   },
+   "workers": 2,
+   "battles": 30,
+   "raw_sha256": "cc527a41a3b84e568d19db642b6f509664320cbf378d1e22c87a36f01f24bdb2"
+  },
+  "control_general": {
+   "win_rate_pair_ci95": [
+    0.572,
+    0.635
+   ],
+   "level": 16,
+   "model": "Kylmaro-PlanC-u280.pt",
+   "hero": "ElectroWizardHero",
+   "games": 1000,
+   "wins": 604,
+   "losses": 396,
+   "draws": 0,
+   "win_rate": 0.604,
+   "seat_win_rate": [
+    0.598,
+    0.61
+   ],
+   "abilities_per_game": 0.033,
+   "cand_abilities": 33,
+   "observed_casts": 26,
+   "observed_per_game": 0.026,
+   "games_with_observed_cast": 26,
+   "legal_frames": 99128,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 239
+     },
+     "last_ability_run_refusal": {
+      "1006": 5
+     }
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 241
+     },
+     "last_ability_run_refusal": {
+      "1006": 21
+     }
+    }
+   },
+   "workers": 6,
+   "battles": 28,
+   "raw_sha256": "7d88dfed11269aa1a86d485bcaf9bb78910eb09496e473f71978f031d6340524"
+  },
+  "control_mirror": {
+   "win_rate_pair_ci95": [
+    0.4,
+    0.6
+   ],
+   "level": 16,
+   "model": "Kylmaro-PlanC-u280.pt",
+   "hero": "ElectroWizardHero",
+   "games": 100,
+   "wins": 50,
+   "losses": 50,
+   "draws": 0,
+   "win_rate": 0.5,
+   "seat_win_rate": [
+    0.5,
+    0.5
+   ],
+   "abilities_per_game": 0.03,
+   "cand_abilities": 3,
+   "observed_casts": 3,
+   "observed_per_game": 0.03,
+   "games_with_observed_cast": 3,
+   "legal_frames": 10672,
+   "faults": 0,
+   "illegal": 0,
+   "refused": 0,
+   "unsupported": 0,
+   "delayed_refusals": {
+    "candidate": {
+     "last_run_refusal": {
+      "4": 20
+     },
+     "last_ability_run_refusal": {}
+    },
+    "examiner": {
+     "last_run_refusal": {
+      "4": 24
+     },
+     "last_ability_run_refusal": {}
+    }
+   },
+   "workers": 4,
+   "battles": 25,
+   "raw_sha256": "6650038bea8f95cbe7f6413547590d1bba6f92d51f1670d3b190e21c6d934a1d"
+  }
+ },
+ "comparisons": {
+  "loss_vs_frozen": {
+   "pairs": 42,
+   "baseline": "u280_losses_v2.json",
+   "candidate": "loss.json",
+   "delta_pp": 29.761905,
+   "ci95_pp": [
+    17.857143,
+    41.666667
+   ]
+  },
+  "loss_same_engine": {
+   "pairs": 42,
+   "baseline": "control_loss.json",
+   "candidate": "loss.json",
+   "delta_pp": 33.333333,
+   "ci95_pp": [
+    19.047619,
+    46.428571
+   ]
+  },
+  "general_vs_frozen": {
+   "pairs": 500,
+   "baseline": "base_general.json",
+   "candidate": "general.json",
+   "delta_pp": 24.2,
+   "ci95_pp": [
+    20.6,
+    27.9
+   ]
+  },
+  "general_same_engine": {
+   "pairs": 500,
+   "baseline": "control_general.json",
+   "candidate": "general.json",
+   "delta_pp": 23.5,
+   "ci95_pp": [
+    19.9,
+    27.0
+   ]
+  },
+  "mirror_vs_frozen": {
+   "pairs": 50,
+   "baseline": "u280_mirror.json",
+   "candidate": "mirror.json",
+   "delta_pp": 36.0,
+   "ci95_pp": [
+    24.0,
+    48.0
+   ]
+  },
+  "mirror_same_engine": {
+   "pairs": 50,
+   "baseline": "control_mirror.json",
+   "candidate": "mirror.json",
+   "delta_pp": 36.0,
+   "ci95_pp": [
+    24.0,
+    48.0
+   ]
+  },
+  "mirror11_same_engine": {
+   "pairs": 50,
+   "baseline": "base11.json",
+   "candidate": "mirror11.json",
+   "delta_pp": 30.0,
+   "ci95_pp": [
+    17.0,
+    43.0
+   ]
+  },
+  "queen_same_engine": {
+   "pairs": 50,
+   "baseline": "planqueen.json",
+   "candidate": "queen.json",
+   "delta_pp": 48.0,
+   "ci95_pp": [
+    37.0,
+    59.0
+   ]
+  }
+ },
+ "mirror_level16_minus_11": {
+  "delta_pp": 4.0,
+  "ci95_pp": [
+   -6.0,
+   14.0
+  ]
+ },
+ "archive": {
+  "path": "/mnt/e/cr_train_runs/mastermind_eval",
+  "raw_files": "每个 results 键对应同名 .json，每局保留牌组、座位、种子、技能时间、拒单和动作摘要。仅 evaluate.py 产生的分片纳入；旧版 smoke2.json 与 mastermind_eval.py 为排障草稿，排除。",
+  "reproduce": "在全新输出目录复制脚本，保留相同的上级路径布局，调整 run.sh 和 controls.sh 的工作目录。先在该目录用 ~/cr_train/venv/bin/python -B -I evaluate.py smoke 0，再执行 bash run.sh 与 bash controls.sh，最后用相同解释器运行 summarize.py，复核后用 conclusion.json 和 finalize.py 生成汇总。脚本在 E 盘，按要求未提交。",
+  "scripts_sha256": {
+   "evaluate.py": "d0b3b89670053d8ae15d2bda1ed70fc22069bb1c4eae299d1600cdf6de9ab5a9",
+   "control.py": "350afff8d9b3ef48dcee7419277b8f7a7276cbb65b7932284f31e42b2767e61f",
+   "run.sh": "a906ee1f584fe03f0d669760602b0e342f93874dae885abc1447bb1a883517bd",
+   "controls.sh": "5914838696607e239dc9d84dcb82acf1f5f9fe0b2b15d0e80ce979c2f28e639f",
+   "summarize.py": "ee80e7409b7f27c69290b488750758191524d7dcff026f429f480e515e536f2b",
+   "finalize.py": "73534a6b64091934ffffd6f72a47779b0221379fdf41ed375e4fb227b3adba9a",
+   "conclusion.json": "ab4aa6daacd35a5bba7a2a082630b3dd9f5b13449cf1cb4c26dbe15f709d947c"
+  }
+ },
+ "conclusion": {
+  "assessment": "Mastermind v1 在这套 CRForge 评测中明显领先。冻结基线和同引擎对照方向一致。两级镜像均占优，16 级减 11 级的置信区间包含零。",
+  "skills": "电法和女皇均有持续可见的技能释放。女皇场均可见释放为 4.67 次，Plan C 通用模型为 4.44 次。比较没有隔离施法时机、选牌、落点等因素，不能将胜率差归因于技能次数。",
+  "limits": "结果适用于固定试卷与作者原生 Schema 4 条件。其牌序信息、计时器等输入与实机可见性可能有差异。女皇弩仅覆盖通用卷前 50 组。未做线上适配、训练或模型替换。",
+  "recommendation": "建议优先进行实机可见特征的离线复测，尤其是隐藏开局未知牌序后的表现。"
+ }
+}
