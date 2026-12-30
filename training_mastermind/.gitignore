@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.log
+*.pt
+*.npz
+*.npy
+*.tmp
+runs/
+models/
+checkpoints/
+.ruff_cache/
+.pytest_cache/

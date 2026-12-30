@@ -1,0 +1,329 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from mm_learner import factorized
+from mm_model import (
+    MastermindCritic,
+    TrainingPolicy,
+    export_actor_checkpoint,
+    fingerprint,
+    load_actor,
+    setup,
+)
+from mm_seq import compact, pack, seq_forward, snapshot
+
+CFG = setup(
+    os.getenv("MM_CONFIG")
+    or Path(__file__).parent / "configs/config_mm_furnace_4090.json"
+)
+TEMP = Path(CFG["runs_dir"]) / "mm_furnace_profile" / "tmp"
+TEMP.mkdir(exist_ok=True, parents=True)
+from bot import MastermindBot
+from mastermind.history import StreamingHistory
+
+
+class TestPPO(unittest.TestCase):
+    def test_checkpoint_drop_in_compatibility(self):
+        model = load_actor(CFG["orig"])
+        with tempfile.TemporaryDirectory(dir=TEMP) as temp:
+            p = Path(temp) / "actor.pt"
+            export_actor_checkpoint(model, p)
+            payload = torch.load(p, weights_only=True, map_location="cpu")
+            self.assertEqual(payload["format"], "mastermind-actor-v1")
+            self.assertEqual(
+                set(payload),
+                {"format", "architecture", "feature_revision", "config", "state_dict"},
+            )
+            self.assertEqual(
+                fingerprint(MastermindBot(checkpoint=p, device="cpu").policy),
+                fingerprint(model),
+            )
+
+    def test_restore_and_control(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from mm_model import save, write
+        from mm_train import apply_control, restore
+
+        a = torch.nn.Linear(2, 1)
+        l = SimpleNamespace(
+            actor=a,
+            ema=torch.nn.Linear(2, 1),
+            critic=torch.nn.Linear(2, 1),
+            opt=torch.optim.Adam(a.parameters()),
+            lr_scale=1.0,
+            steps=222,
+            update=13,
+            cfg={"keep_states": 3},
+        )
+        old = fingerprint(a)
+        with tempfile.TemporaryDirectory(dir=TEMP) as td:
+            root = Path(td)
+            save(
+                root / "checkpoints/best.pt",
+                {
+                    k: getattr(l, k).state_dict()
+                    for k in ("actor", "ema", "critic", "opt")
+                },
+            )
+            (root / "gate").mkdir()
+            write(root / "gate/best.json", {"candidate": old})
+            write(root / "control.json", {"action": "rollback", "baseline": old})
+            with torch.no_grad():
+                a.weight.add_(1.0)
+            recent = [0.0, 0.0]
+            league = SimpleNamespace(order=[2, 1], number=15)
+            with (
+                patch("mm_train.export_actor_checkpoint"),
+                patch("torch.cuda.get_rng_state", return_value=torch.zeros(1)),
+            ):
+                apply_control(root, l, league, recent)
+                apply_control(root, l, league, recent)
+            self.assertEqual(l.lr_scale, 0.5)
+            l.lr_scale = 1.0
+            league.order.clear()
+            with patch("torch.cuda.set_rng_state"):
+                restore(
+                    l,
+                    league,
+                    recent,
+                    root / "checkpoints/train_state_u0013_rollback.pt",
+                )
+            self.assertEqual(league.order, [2, 1])
+            self.assertEqual(
+                (l.lr_scale, l.steps, l.update, recent), (0.5, 222, 13, [])
+            )
+            self.assertEqual(fingerprint(a), old)
+
+    def test_live_queue_mask(self):
+        from mm_env import mask_queue
+
+        header = {"hand_card": [0, 1, 2, 3], "next_card": [4], "queue": [4, 5, 6, 7]}
+        known = set()
+
+        def step(cards):
+            obs = np.array(cards)
+            mask_queue(obs, header, known)
+            return obs[4:].tolist()
+
+        self.assertEqual(step(range(8)), [4, -1, -1, -1])
+        self.assertEqual(step([0, 1, 2, 4, 5, 6, 7, 3]), [5, -1, -1, 3])
+        self.assertEqual(step([0, 1, 7, 4, 6, 5, 2, 3]), [6, 5, 2, 3])
+        known.clear()
+        self.assertEqual(step(range(8)), [4, -1, -1, -1])
+
+    def test_guards(self):
+        from types import SimpleNamespace
+
+        from mm_env import guarded_masks
+
+        bot = SimpleNamespace(
+            target_schema=SimpleNamespace(first_ability=2305),
+            hand_card_cols=[0, 1, 2, 3],
+            pending_count_col=4,
+            mirror_id=7,
+            tick_col=5,
+            ab_cmd_ticks_cols=[6, 7],
+            ab_unit_cols=[8, 9],
+            last_ab_submit={(0, 0): (10, 88)},
+        )
+        mask = np.ones((1, 2307), np.uint8)
+        obs = np.array([[7, 2, 3, 4, 1, 30, 0, 2, 88, 89]])
+        guarded = guarded_masks(bot, obs, mask, [0])
+        self.assertFalse(guarded[0, 1:577].any())
+        self.assertTrue(guarded[0, 577:2305].all())
+        self.assertFalse(guarded[0, -2:].any())
+        obs[0, 5] = 31
+        obs[0, 4] = obs[0, 7] = 0
+        self.assertTrue(guarded_masks(bot, obs, mask, [0]).all())
+
+    def test_league(self):
+        import copy
+
+        from mm_env import League
+
+        cfg = copy.deepcopy(CFG)
+        cfg["league"].update(mirror_mix=0, losses_mix=0)
+        l = League(cfg)
+        self.assertEqual(len(l.pain), 42)
+        games = [l.draw() for _ in l.pool]
+        self.assertEqual(len({id(g["deck"]) for g in games}), len(l.pool))
+        self.assertEqual({g["controller"] for g in games}, {"orig"})
+
+    def test_paired_gate(self):
+        from mm_exam import fixtures
+        from mm_gate import assess
+
+        self.assertEqual(len(fixtures("full")), 1184)
+
+        def report(y):
+            return {
+                "mode": "quick",
+                "candidate": str(y),
+                "examiner": "frozen",
+                "seed": 77,
+                "live_queue": True,
+                "errors": {"faults": 0, "illegal": 0, "refused": 0},
+                "games": [dict(g, result=y) for g in fixtures("quick")],
+            }
+
+        a, b = report(1), report(-1)
+        self.assertEqual(assess(a, b)["action"], "rollback")
+        self.assertEqual(assess(b, a)["action"], "promote")
+        self.assertEqual(assess(a, a)["action"], "keep")
+        b["games"][1]["seed"] += 1
+        with self.assertRaises(ValueError):
+            assess(a, b)
+
+    def test_factorized_logp_and_kl(self):
+        torch.manual_seed(8)
+        out = {
+            k: torch.randn(*s, requires_grad=True)
+            for k, s in [
+                ("gate_logits", (4, 2)),
+                ("cand_logits", (4, 6)),
+                ("tile_logits", (1, 576)),
+            ]
+        }
+        legal = torch.tensor(
+            [[1] * 6, [1, 0, 0, 1, 0, 0], [1] * 5 + [0], [0] * 6], dtype=torch.bool
+        )
+        tiles = torch.arange(576)[None] < 12
+        args = (legal, torch.tensor([-1, 3, 4, -1]), torch.tensor([8]), tiles)
+        ref = {
+            "gate_logits": out["gate_logits"].detach(),
+            "cand_logits": out["cand_logits"].detach(),
+            "tile_logp": out["tile_logits"].detach(),
+        }
+        lp, p = factorized(out, *args, ref)
+        g = out["gate_logits"].log_softmax(1)
+        c = out["cand_logits"].masked_fill(~legal, -torch.inf).log_softmax(1)
+        expected = torch.stack(
+            [
+                g[0, 0],
+                g[1, 1] + c[1, 3] + out["tile_logits"][0, :12].log_softmax(0)[8],
+                g[2, 1] + c[2, 4],
+                g.new_zeros(()),
+            ]
+        )
+        torch.testing.assert_close(lp, expected)
+        self.assertTrue((p["kl_ref"] == 0).all())
+        _, p = factorized(out, *args, {k: torch.randn_like(x) for k, x in ref.items()})
+        self.assertTrue((p["kl_ref"] >= 0).all())
+        (lp + p["kl_ref"]).sum().backward()
+        self.assertTrue(all(torch.isfinite(x.grad).all() for x in out.values()))
+        self.assertEqual(out["gate_logits"].grad[-1].abs().sum(), 0)
+        self.assertEqual(out["tile_logits"].grad[~tiles].abs().sum(), 0)
+
+    @torch.no_grad()
+    def test_seq_forward_parity_fp32_and_bf16(self):
+        dev = torch.device(os.getenv("MM_DEVICE", "cpu"))
+        # FP32 comparison must include the convolutions in HybridTileHead.
+        self.addCleanup(
+            setattr, torch.backends.cudnn, "allow_tf32", torch.backends.cudnn.allow_tf32
+        )
+        torch.backends.cudnn.allow_tf32 = False
+        torch.manual_seed(91)
+        actor = TrainingPolicy(load_actor(CFG["orig"], dev))
+        critic = MastermindCritic().to(dev)
+        dtypes = (
+            [torch.float32, torch.bfloat16] if dev.type == "cuda" else [torch.float32]
+        )
+        for dt in dtypes:
+            rng = np.random.default_rng(4)
+            h = StreamingHistory(actor, 1, dev, dtype=dt)
+            frames, refs, starts = [], [], {}
+            # Episode 1 crosses both rings. Reset with a non-empty prefix and re-use seat.
+            for j in range(181):
+                if j == 160:
+                    h.reset_seats([0])
+                t = int(h.step_cpu[0])
+                if t % 32 == 0:
+                    starts[j] = snapshot(h, 0)
+                width = int(rng.integers(30, 53))
+                n = (width + 15) // 16 * 16
+                role = np.zeros((1, n), np.uint8)
+                role[0, :29] = [1] + [2] * 13 + [3] * 8 + [4] + [5] * 6
+                role[0, 29:width] = 6
+                nums = rng.random((1, n, 53), dtype=np.float32)
+                nums[:, 23:29, 8] = 0
+                enc = {
+                    "role": role,
+                    "identity": rng.integers(2, 90, (1, n), dtype=np.int16),
+                    "buff_ids": np.zeros((1, n, 3), np.int16),
+                    "nums": nums,
+                    "prev": np.zeros((1, 16), np.float32),
+                    "ability_card": np.array([[3, 0]], np.int16),
+                    "ability_unit_slot": np.array([[29, -1]], np.int16),
+                    "legal_cand": np.array([[1, 1, 1, 1, 1, 0]], bool),
+                }
+                frames.append(compact(enc, 0))
+                out = h.step(enc, np.array([0]))
+                row = {k: out[k] for k in ("d", "gate_logits", "cand_logits")}
+                row["value"] = critic(out["d"])
+                if j % 5 == 0:
+                    row["tile_logits"] = h.tile_logits(
+                        out["d"],
+                        out["cands"][:, 0],
+                        *(
+                            out[k]
+                            for k in (
+                                "board",
+                                "h_short",
+                                "sp_xy",
+                                "sp_radius",
+                                "key_mask",
+                            )
+                        ),
+                    )
+                refs.append(row)
+            for size in (32, 64):
+                errors = {}
+                for a, b in [(0, 160), (160, 181)]:
+                    for i in range(a, b, size):
+                        end = min(i + size, b)
+                        obs, width = pack(frames[i:end], dev)
+                        cand = torch.tensor(
+                            [
+                                0 if t % 5 == 0 else 4 if t % 3 == 0 else -1
+                                for t in range(i, end)
+                            ],
+                            device=dev,
+                        )
+                        got = seq_forward(
+                            actor, critic, obs, width, starts[i], cand, dt
+                        )
+                        ref = {
+                            k: torch.cat([r[k] for r in refs[i:end] if k in r])
+                            for k in got
+                        }
+                        tile = torch.zeros(
+                            len(ref["tile_logits"]), device=dev, dtype=torch.long
+                        )
+                        for out in (got, ref):
+                            out["logp"] = factorized(
+                                out,
+                                obs["legal_cand"],
+                                cand,
+                                tile,
+                                torch.ones_like(ref["tile_logits"], dtype=torch.bool),
+                            )[0]
+                        for k in got:
+                            errors.setdefault(k, []).append(
+                                (got[k].float() - ref[k].float()).abs().flatten()
+                            )
+                reduce = torch.max if dt == torch.float32 else torch.mean
+                err = {k: reduce(torch.cat(v)).item() for k, v in errors.items()}
+                print(dev, dt, size, err, flush=True)
+                for k, v in err.items():
+                    self.assertLess(v, 1e-4 if dt == torch.float32 else 0.005, k)
+
+
+if __name__ == "__main__":
+    unittest.main()

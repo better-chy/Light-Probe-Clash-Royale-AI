@@ -1,0 +1,362 @@
+{
+  "scope": "只完成代码、单测、profile 与 3-update 冒烟，不推断训练收益，不替换线上模型。",
+  "branch": "feat/mastermind-furnace-ppo",
+  "base_commit": "c4c4ed6",
+  "external": {
+    "mastermind_commit": "ca07ef4",
+    "mastermind_sha256": "b6cdfdbeb722ad5202749f63187d874ef12c1113d7c7d38af689fc4946186514",
+    "crforge_commit": "00739ac2",
+    "tables_version": "17.456.261213",
+    "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU",
+    "torch": "2.5.1+cu124"
+  },
+  "precision": "BF16 AMP 时序与决策，FP32 棋盘/场景/落点/Critic，考试调用未改动原版 bot 默认采样。",
+  "tests": {
+    "count": 8,
+    "cuda_log": "mm_furnace_profile/cuda_tests.log",
+    "fp32_max_abs": {
+      "32": 2.19e-05,
+      "64": 2.29e-05
+    },
+    "bf16_mean_abs": {
+      "32": 0.0040181,
+      "64": 0.0034566
+    },
+    "cpu": "8/8 passed",
+    "checkpoint_drop_in": "passed",
+    "queue_mask": "passed",
+    "factorized_logp_kl": "passed",
+    "rollback_restore": "passed"
+  },
+  "profile": {
+    "hardware": {
+      "gpu_peak_mib": 12849,
+      "temp_peak_c": 69,
+      "samples": 455
+    },
+    "first_batch_check": {
+      "rows": 18620,
+      "chunks": 300,
+      "logp_mean_diff": 0.00030198079184629023,
+      "logp_max_diff": 0.04698657989501953,
+      "value_max_diff": 0.0001486586406826973,
+      "passed": true
+    },
+    "metrics": {
+      "faults": 0,
+      "illegal": 0,
+      "refused": 0,
+      "last_ability_run_refusal": 0,
+      "last_run_refusal": 3,
+      "games": 20,
+      "rows": 18620,
+      "ability_uses": 31,
+      "submitted_per_game": 1.55,
+      "abilities_per_game": 1.55,
+      "ab_legal_rate": 0.08136412459720731,
+      "ab_prob_mean": 0.015631467456179014,
+      "sources": {
+        "base": 17,
+        "losses": 2,
+        "mirror": 1
+      },
+      "controllers": {
+        "orig": 20
+      },
+      "ent_gate": 0.07786925137042999,
+      "ent_cand": 0.32435479760169983,
+      "ent_tile": 0.04113612696528435,
+      "kl_ref": 1.022081846713263e-06,
+      "loss": 0.00790089275687933,
+      "vf_loss": 0.018000854179263115,
+      "approx_kl": 1.3460379477692186e-06,
+      "clipfrac": 0.0,
+      "warmup": false,
+      "actor_lr": 5e-06,
+      "critic_lr": 5e-06,
+      "update": 0,
+      "steps": 0,
+      "actor_before": "e4f78202869aad2b1ac6cbfb0d2bbc8d7302892b4769a3a614e0e437926a9352",
+      "actor_after": "e4f78202869aad2b1ac6cbfb0d2bbc8d7302892b4769a3a614e0e437926a9352",
+      "critic_before": "7c513ef774fb64a083bfb2199418766647f1051a5e4d6695edd00f3cf8900235",
+      "critic_after": "7c513ef774fb64a083bfb2199418766647f1051a5e4d6695edd00f3cf8900235",
+      "lr_scale": 1.0,
+      "profile_only": true,
+      "wr_orig_recent": 0.4,
+      "orig_games": 20,
+      "steps_per_sec": 70.0782594794912,
+      "rollout_s": 153.3384007210043,
+      "gpu_peak_mib": 12849,
+      "temp_peak_c": 69,
+      "torch_peak_mib": 1555.09375
+    },
+    "ability_notes": {
+      "confirmed_per_game": 1.55,
+      "submitted_per_game": 1.55
+    },
+    "concurrency_note": "profile期间Track 1启动了评测，整卡峰值含后台占用"
+  },
+  "smoke": {
+    "hardware": {
+      "gpu_peak_mib": 10796,
+      "temp_peak_c": 62,
+      "samples": 288
+    },
+    "first_batch_check": {
+      "rows": 3852,
+      "chunks": 63,
+      "logp_mean_diff": 0.00027003788272850215,
+      "logp_max_diff": 0.027756452560424805,
+      "value_max_diff": 0.0001011677086353302,
+      "passed": true
+    },
+    "updates": [
+      {
+        "faults": 0,
+        "illegal": 0,
+        "refused": 0,
+        "last_ability_run_refusal": 0,
+        "last_run_refusal": 0,
+        "games": 4,
+        "rows": 3852,
+        "ability_uses": 3,
+        "submitted_per_game": 0.75,
+        "abilities_per_game": 0.75,
+        "ab_legal_rate": 0.07684319833852545,
+        "ab_prob_mean": 0.017885521507646628,
+        "sources": {
+          "base": 4
+        },
+        "controllers": {
+          "orig": 4
+        },
+        "ent_gate": 0.08313273638486862,
+        "ent_cand": 0.3407624661922455,
+        "ent_tile": 0.03870784491300583,
+        "kl_ref": 1.094739900509012e-06,
+        "loss": 0.008760656230151653,
+        "vf_loss": 0.017521312460303307,
+        "approx_kl": 1.1014409437848371e-06,
+        "clipfrac": 0.0,
+        "warmup": true,
+        "actor_lr": 0.0,
+        "critic_lr": 0.0001,
+        "update": 1,
+        "steps": 3852,
+        "actor_before": "e4f78202869aad2b1ac6cbfb0d2bbc8d7302892b4769a3a614e0e437926a9352",
+        "actor_after": "e4f78202869aad2b1ac6cbfb0d2bbc8d7302892b4769a3a614e0e437926a9352",
+        "critic_before": "7c513ef774fb64a083bfb2199418766647f1051a5e4d6695edd00f3cf8900235",
+        "critic_after": "a570978f88e44e0df4ffb6ca6c9d1153bcbcc3e92cdfac31499ec925319db201",
+        "lr_scale": 1.0,
+        "profile_only": false,
+        "wr_orig_recent": 0.5,
+        "orig_games": 4,
+        "steps_per_sec": 79.64891995233694,
+        "rollout_s": 44.06484726099734,
+        "gpu_peak_mib": 9712,
+        "temp_peak_c": 62,
+        "torch_peak_mib": 420.52880859375
+      },
+      {
+        "faults": 0,
+        "illegal": 0,
+        "refused": 0,
+        "last_ability_run_refusal": 1,
+        "last_run_refusal": 0,
+        "last_ability_run_refusal_code_1006": 1,
+        "games": 4,
+        "rows": 3952,
+        "ability_uses": 4,
+        "submitted_per_game": 1.0,
+        "abilities_per_game": 0.75,
+        "ab_legal_rate": 0.0923582995951417,
+        "ab_prob_mean": 0.007818844165914452,
+        "sources": {
+          "base": 4
+        },
+        "controllers": {
+          "orig": 4
+        },
+        "ent_gate": 0.084048792719841,
+        "ent_cand": 0.39396193623542786,
+        "ent_tile": 0.04099546745419502,
+        "kl_ref": 1.7868566146717058e-06,
+        "loss": 0.0072242338210344315,
+        "vf_loss": 0.017061106860637665,
+        "approx_kl": 1.9542319478205172e-06,
+        "clipfrac": 0.0,
+        "warmup": false,
+        "actor_lr": 4.999679000000001e-06,
+        "critic_lr": 4.999679000000001e-06,
+        "update": 2,
+        "steps": 7804,
+        "actor_before": "e4f78202869aad2b1ac6cbfb0d2bbc8d7302892b4769a3a614e0e437926a9352",
+        "actor_after": "86b31de5154bce47b727ddf483c83ba46e4470f2b9282eeae5f3a6851c3ac76b",
+        "critic_before": "a570978f88e44e0df4ffb6ca6c9d1153bcbcc3e92cdfac31499ec925319db201",
+        "critic_after": "9ec8fd58b309a62e4fe594c148c6edca1c9175e55a7e5ccb4dfef73e87f2b401",
+        "lr_scale": 1.0,
+        "profile_only": false,
+        "wr_orig_recent": 0.5,
+        "orig_games": 8,
+        "steps_per_sec": 81.46094791614975,
+        "rollout_s": 42.4608058790036,
+        "gpu_peak_mib": 10521,
+        "temp_peak_c": 62,
+        "torch_peak_mib": 1509.46630859375
+      },
+      {
+        "faults": 0,
+        "illegal": 0,
+        "refused": 0,
+        "last_ability_run_refusal": 0,
+        "last_run_refusal": 0,
+        "games": 4,
+        "rows": 3821,
+        "ability_uses": 8,
+        "submitted_per_game": 2.0,
+        "abilities_per_game": 2.0,
+        "ab_legal_rate": 0.06647474483119602,
+        "ab_prob_mean": 0.031097573343509207,
+        "sources": {
+          "base": 4
+        },
+        "controllers": {
+          "orig": 4
+        },
+        "ent_gate": 0.07113979011774063,
+        "ent_cand": 0.29673802852630615,
+        "ent_tile": 0.04557081684470177,
+        "kl_ref": 2.4902014956751373e-06,
+        "loss": 0.00769036402925849,
+        "vf_loss": 0.017439058050513268,
+        "approx_kl": 1.9310573406983167e-06,
+        "clipfrac": 0.0,
+        "warmup": false,
+        "actor_lr": 4.999349666666667e-06,
+        "critic_lr": 4.999349666666667e-06,
+        "update": 3,
+        "steps": 11625,
+        "actor_before": "86b31de5154bce47b727ddf483c83ba46e4470f2b9282eeae5f3a6851c3ac76b",
+        "actor_after": "17aa3c43d022686bef0a7608ecbbcd5ef76cfa5cd74b074b91f5035dbd38124b",
+        "critic_before": "9ec8fd58b309a62e4fe594c148c6edca1c9175e55a7e5ccb4dfef73e87f2b401",
+        "critic_after": "752e8888d9864e26cf1ddee8ff27b2c8a797e5c04404a40fdb0ab64b68179ea5",
+        "lr_scale": 1.0,
+        "profile_only": false,
+        "wr_orig_recent": 0.5833333333333334,
+        "orig_games": 12,
+        "steps_per_sec": 77.31640398010956,
+        "rollout_s": 44.060755184997106,
+        "gpu_peak_mib": 10796,
+        "temp_peak_c": 62,
+        "torch_peak_mib": 1573.80126953125
+      }
+    ],
+    "aggregate": {
+      "games": 12,
+      "steps": 11625,
+      "wall_steps_per_sec": 79.46186952341156,
+      "submitted_abilities": 15,
+      "confirmed_abilities": 1.1666666666666667
+    }
+  },
+  "exam_smoke": {
+    "smoke_orig_ema_u0003_final": {
+      "candidate": "070cd5461ee5ccdb487bc0d377f6a848dfefdd505432a1f323526de747017045",
+      "mode": "smoke",
+      "errors": {
+        "faults": 0,
+        "illegal": 0,
+        "refused": 0,
+        "last_ability_run_refusal": 0,
+        "last_run_refusal": 0
+      },
+      "summary": {
+        "all": {
+          "games": 2,
+          "win_rate": 0.5,
+          "abilities_per_game": 2.5
+        },
+        "mirror": {
+          "games": 2,
+          "win_rate": 0.5,
+          "abilities_per_game": 2.5
+        }
+      },
+      "rule": {
+        "name": "Mastermind v1",
+        "kind": "mastermind-v1",
+        "license": "AGPL-3.0-only",
+        "runtime": "torch",
+        "checkpoint": "ema_u0003_final.pt",
+        "weights_sha256": "070cd5461ee5ccdb487bc0d377f6a848dfefdd505432a1f323526de747017045",
+        "tables_sha256": "cae81bb2f7bc44603aacb1c399b3f40faf4fe5724f3be24a70be196a652d9f7e",
+        "device": "cuda:0",
+        "dtype": "bfloat16",
+        "gate_temp": 1.0,
+        "cand_temp": 0.25,
+        "tile_temp": 0.25,
+        "cand_top_p": 0.9,
+        "tile_top_p": 0.9
+      }
+    },
+    "smoke_orig_mm_furnace_u0003_final": {
+      "candidate": "b9c3945df32217504756e201d60bc0c8d64fb1cae7f202cb4ccc40adc81d0bd9",
+      "mode": "smoke",
+      "errors": {
+        "faults": 0,
+        "illegal": 0,
+        "refused": 0,
+        "last_ability_run_refusal": 0,
+        "last_run_refusal": 0
+      },
+      "summary": {
+        "all": {
+          "games": 2,
+          "win_rate": 0.5,
+          "abilities_per_game": 2.0
+        },
+        "mirror": {
+          "games": 2,
+          "win_rate": 0.5,
+          "abilities_per_game": 2.0
+        }
+      },
+      "rule": {
+        "name": "Mastermind v1",
+        "kind": "mastermind-v1",
+        "license": "AGPL-3.0-only",
+        "runtime": "torch",
+        "checkpoint": "mm_furnace_u0003_final.pt",
+        "weights_sha256": "b9c3945df32217504756e201d60bc0c8d64fb1cae7f202cb4ccc40adc81d0bd9",
+        "tables_sha256": "cae81bb2f7bc44603aacb1c399b3f40faf4fe5724f3be24a70be196a652d9f7e",
+        "device": "cuda:0",
+        "dtype": "bfloat16",
+        "gate_temp": 1.0,
+        "cand_temp": 0.25,
+        "tile_temp": 0.25,
+        "cand_top_p": 0.9,
+        "tile_top_p": 0.9
+      }
+    }
+  },
+  "files": [
+    "training_mastermind/.gitignore",
+    "training_mastermind/README.md",
+    "training_mastermind/configs/config_mm_furnace_4090.json",
+    "training_mastermind/configs/config_mm_furnace_a5000_24h.json",
+    "training_mastermind/mm_model.py",
+    "training_mastermind/mm_seq.py",
+    "training_mastermind/mm_env.py",
+    "training_mastermind/mm_rollout.py",
+    "training_mastermind/mm_learner.py",
+    "training_mastermind/mm_train.py",
+    "training_mastermind/mm_exam.py",
+    "training_mastermind/mm_gate.py",
+    "training_mastermind/test_mastermind_ppo.py"
+  ],
+  "limitations": [
+    "未跑正式24小时训练、A5000 profile 或完整260/1184局验收",
+    "Track 1 后台评测与profile有短时间并行，profile峰值不能视为独占上限",
+    "confirmed abilities 按实体ID与ability_ticks去重，延迟后消失的单位可能漏计"
+  ]
+}
