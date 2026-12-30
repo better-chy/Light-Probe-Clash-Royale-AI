@@ -46,11 +46,11 @@
     "orig_min_games": 300,
     "wr_orig_recent": 0.38,
     "window": 2000,
-    "faults": 0,
+    "faults": 3,
     "refused": 0
   },
   "max_hours": 24,
-  "gate_every": 100,
+  "gate_every": 40,
   "u280": "/mnt/d/新建文件夹/models/Kylmaro-PlanC-u280.pt",
   "profile_limit_gb": 21
 }

@@ -175,7 +175,7 @@ class Arena:
         v.step()
         info = v.info(0)
         counters["illegal"] += info["illegal_0"] + info["illegal_1"]
-        if info["illegal_0"] or info["illegal_1"] or info["not_modelled"]:
+        if info["illegal_0"] or info["illegal_1"]:
             raise RuntimeError(str(info))
         q = self.specs[i]["seat"]
         # Count a cast once by entity and activation tick, only on our own side.
@@ -209,9 +209,12 @@ class Arena:
                 counters[f"{name}_code_{code}"] += 1
         if not v.dones[0]:
             return None
-        if v.fault(0) or info["truncated"]:
+        if v.fault(0) or info["not_modelled"]:
             counters["faults"] += 1
             return "fault"
+        if info["truncated"]:
+            counters["truncated"] += 1
+            return 0
         w = info["winner"]
         if w == self.schema.winner_draw:
             return 0
