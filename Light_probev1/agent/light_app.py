@@ -381,7 +381,7 @@ class _DeckBridge:
 WORLD_KEYS = {"cr": L.GAME_CR, "nr": L.GAME_NULLS}
 KEY_OF = {v: k for k, v in WORLD_KEYS.items()}
 WORLD_MAP_PATH = lambda: L.RUNS_DIR / "worlds.json"  # noqa: E731
-BRIDGES = (L.BRIDGE_ALL, L.BRIDGE_LIGHT_V4, L.BRIDGE_CR_RL, L.BRIDGE_PLANC, L.BRIDGE_BUTTERCUP, L.BRIDGE_GOLEMSMASH, L.BRIDGE_SFNET)
+BRIDGES = (L.BRIDGE_ALL, L.BRIDGE_LIGHT_V4, L.BRIDGE_CR_RL, L.BRIDGE_PLANC, L.BRIDGE_BUTTERCUP, L.BRIDGE_GOLEMSMASH, L.BRIDGE_SFNET, L.BRIDGE_MASTERMIND)
 DECKS = (L.DECK_AUTO, L.DECK_GRAVEYARD, L.DECK_ANY)
 
 VERSION = "1.5.1"
@@ -1115,7 +1115,7 @@ class Api:
         have = {m["sha256"]: m["name"] for m in self._all_models if m.get("sha256")}
         errs = getattr(self, "_dl_err", {})
         return [{"id": e["id"], "label": e["label"], "tag": e["bridge_tag"], "deck": e["deck"],
-                 "source": ("GitHub" if e.get("release") else "Hugging Face") + f" ({e['repo']})",
+                 "source": ("GitHub" if e.get("release") or e.get("raw") else "Hugging Face") + f" ({e['repo']})",
                  "mb": round(e["size"] / 1048576, 1), "installed": have.get(e["sha256"]),
                  "in_use": bool(self._selected and have.get(e["sha256"]) == self._selected["name"]),
                  "error": errs.get(e["id"])} for e in MC.CATALOG]

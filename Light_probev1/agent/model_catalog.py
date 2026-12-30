@@ -47,6 +47,10 @@ CATALOG: list[dict] = [
     {"id": "cr-rl-bc", "file": "bc_v2_ft3.pt", "bridge_tag": "cr-rl", "deck": "Any deck",
      "label": "cr-rl BC", "repo": "Superbaaaaber/cr-rl-public", "release": "weights-2026-10-31",
      "size": 58798330, "sha256": "fd47990ac1b7620fdaa033c85b44c00013dc872886dafeb0ca46471e59847683"},
+    {"id": "mastermind-v1", "file": "mastermind_v1.pt", "bridge_tag": "Mastermind", "deck": "Any deck",
+     "label": "Mastermind v1", "repo": "Mr-Badass2/mastermind-v1",
+     "raw": "ca07ef4e56e1af3bc80d3e6a61b13f8f03bda0f8/weights",
+     "size": 77502779, "sha256": "b6cdfdbeb722ad5202749f63187d874ef12c1113d7c7d38af689fc4946186514"},
     {"id": "planc-entity-v2", "file": "PlanC-EntityV2-106780410.pt", "bridge_tag": "Plan C", "deck": "Graveyard Poison",
      "label": "Plan C", "repo": "kylmaroclash/kylmaro-ai", "release": "models",
      "size": 53464083, "sha256": "a0d98905dcdb51c50def569b33c96351b5f7ce6d17078ef439e19d7ac75ac0b3"},
@@ -62,6 +66,9 @@ CATALOG: list[dict] = [
 for _e in CATALOG:
     if _e.get("release"):
         _e["url"] = f"https://github.com/{_e['repo']}/releases/download/{_e['release']}/{_e['file']}"
+        _e["page"] = f"https://github.com/{_e['repo']}"
+    elif _e.get("raw"):
+        _e["url"] = f"https://github.com/{_e['repo']}/raw/{_e['raw']}/{_e['file']}"
         _e["page"] = f"https://github.com/{_e['repo']}"
     else:
         _e["url"] = f"{HF}/{_e['repo']}/resolve/main/{_e['file']}"

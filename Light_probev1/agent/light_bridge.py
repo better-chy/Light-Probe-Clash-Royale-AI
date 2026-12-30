@@ -4115,6 +4115,16 @@ def arena_of_refs(refs) -> str | None:
     return None
 
 
+def model_bridge_name(loaded) -> str:
+    """Name the model bridge, checking Mastermind before GolemSmash because it inherits its loaded type."""
+    for mark, name in (("is_sfnet", "SF-Net"), ("is_mastermind", "Mastermind"),
+                       ("is_golemsmash", "GolemSmash"), ("is_buttercup", "Buttercup"),
+                       ("is_planc", "Plan C"), ("is_cr_rl", "cr-rl")):
+        if getattr(loaded, mark, False):
+            return name
+    return "Light V4"
+
+
 def run_single_match(
     args: argparse.Namespace,
     *,
@@ -4204,6 +4214,10 @@ def run_single_match(
     if getattr(loaded, "is_sfnet", False):
         from sfnet_adapter import SfNetSession
         session = SfNetSession(loaded, owner=owner)
+    elif getattr(loaded, "is_mastermind", False):
+        from mastermind_adapter import MastermindSession
+        session = MastermindSession(loaded, owner=owner)
+        session._track_actions = session._track_actions and not (args.observe_only or touch.dry_run)
     elif getattr(loaded, "is_golemsmash", False):
         from golemsmash_adapter import GolemSmashSession
         # GolemSmash tire ses actions comme le bot.py de son auteur (temperature 0.25).
@@ -4438,7 +4452,7 @@ def run_single_match(
             raw, seen = plain_observe()
             timing["early"] = tick_pacer.saw(int(seen.tick), timing["read_start"], timing["read_s"])
             return raw, seen
-    gs_wake = gs_model and os.environ.get("LIGHT_GS_BP_WAKE", "1") != "0"
+    gs_wake = gs_model and not getattr(loaded, "is_mastermind", False) and os.environ.get("LIGHT_GS_BP_WAKE", "1") != "0"
     gs_rate, gs_prev = 1.0 / 56.0, None      # elixir per tick, last (tick, elixir)
     # GolemSmash: handle periodic checks between decisions.
     def check_live_status():
@@ -4918,10 +4932,18 @@ def run_single_match(
     opponent_cards = [c for c in _player(first_raw, 1 - owner).get("deck") or () if int(c.get("cardId") or 0) > 0]
     if len(opponent_cards) < len(opponent_tracker.observed):
         opponent_cards = [{"cardId": int(c)} for c in opponent_tracker.observed]
+    if args.observe_only:
+        _sampling_mode = None
+    elif any(getattr(loaded, flag, False) for flag in ("is_mastermind", "is_golemsmash", "is_planc", "is_sfnet")):
+        _sampling_mode = "adapter"
+    else:
+        _sampling_mode = "hybrid" if use_hybrid else "stochastic" if use_stochastic else "deterministic"
     result = {
         "terminated": ended, "won": won, "winner": last_winner, "owner": owner,
         "checkpoint": Path(args.checkpoint).name,
         "checkpoint_sha256": loaded.checkpoint_sha256,
+        "bridge": None if args.observe_only else model_bridge_name(loaded),
+        "sampling_mode": _sampling_mode,
         "deck": list(decks[owner]),
         "deck_forms": list(deck_forms[owner]),
         "game": "nulls" if _is_nulls_probe(args) else "cr",
@@ -4998,6 +5020,7 @@ def _load_model_raw(checkpoint, device: str):
     from buttercup_adapter import is_buttercup_checkpoint, load_buttercup_checkpoint
     from cr_rl_adapter import is_cr_rl_checkpoint, load_cr_rl_checkpoint
     from golemsmash_adapter import is_golemsmash_checkpoint, load_golemsmash
+    from mastermind_adapter import is_mastermind_checkpoint, load_mastermind
     from planc_adapter import is_planc_checkpoint, load_planc
     try:
         from sfnet_adapter import is_sfnet_checkpoint, load_sfnet
@@ -5007,6 +5030,11 @@ def _load_model_raw(checkpoint, device: str):
         try:
             loaded = load_sfnet(checkpoint, device=device)
         except FileNotFoundError as error:       # third_party/sfnet is missing
+            raise BridgeError(str(error)) from error
+    elif is_mastermind_checkpoint(checkpoint):
+        try:
+            loaded = load_mastermind(checkpoint, device=device)
+        except FileNotFoundError as error:       # third_party/mastermind is missing
             raise BridgeError(str(error)) from error
     elif is_golemsmash_checkpoint(checkpoint):
         loaded = load_golemsmash(checkpoint, device=device)
@@ -5134,7 +5162,7 @@ def run(args: argparse.Namespace) -> dict:
         print(f"probe attested: {identity['attestation'].get('libg_build_id')} (device={args.device})", flush=True)
 
     loaded = _load_model(args.checkpoint, args.device)
-    if getattr(loaded, "is_golemsmash", False):
+    if getattr(loaded, "is_golemsmash", False) and not getattr(loaded, "is_mastermind", False):
         os.environ["LIGHT_HUMAN_TOUCH"] = "0"      # GolemSmash: plain taps from the start, with root (the tap tool never enters its humanized mode) and in Rootless
         if use_rootless and not args.observe_only and _gs_needs_root(getattr(loaded, "checkpoint_sha256", None)):
             raise BridgeError(GS_ROOT_TEXT)

@@ -57,3 +57,6 @@ __MACOSX/
 # Local rebuilt executables
 LightAI-*.exe
 LightAI-fixed.exe
+
+# Mastermind local ONNX conversion cache
+third_party/mastermind/cache/
