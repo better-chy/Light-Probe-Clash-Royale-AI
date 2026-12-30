@@ -320,7 +320,7 @@ class IpcTouch:
         self._results.clear()
         self._counts = (0, 0)
 
-    def note_results(self, confirmed: int, lost: int) -> None:
+    def note_results(self, confirmed: int, lost: int, tracker: Any = None) -> None:
         """Compteurs du match (poses confirmees, poses perdues) : des poses perdues ralentissent les touchers."""
         before = self._counts if confirmed >= self._counts[0] and lost >= self._counts[1] else (0, 0)   # nouveau match
         self._counts = (confirmed, lost)

@@ -799,7 +799,8 @@ class Api:
         while not self._cancel_start:
             if L.adb_connected(serial):
                 try:
-                    out = subprocess.run([str(L.ADB_EXE), "-s", serial, "shell", "getprop sys.boot_completed; su 0 id || su -c id"], capture_output=True, text=True,
+                    out = subprocess.run([str(L.ADB_EXE), "-s", serial, "shell", "getprop sys.boot_completed; su 0 id || su -c id"],
+                                         capture_output=True, text=True, encoding="utf-8", errors="replace",
                                          timeout=8, creationflags=L.CREATE_NO_WINDOW).stdout or ""
                 except (OSError, subprocess.SubprocessError):
                     out = ""
@@ -876,7 +877,7 @@ class Api:
         try:
             r = subprocess.run(
                 ["tasklist", "/FO", "CSV", "/NH"],
-                capture_output=True, text=True, errors="replace", timeout=5, creationflags=L.CREATE_NO_WINDOW,
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5, creationflags=L.CREATE_NO_WINDOW,
             )
             low = (r.stdout or "").lower()
             # Android 12 : MuMuVMMHeadless ; Android 15 : MuMuNxHeadless ou MuMuNxDevice
@@ -1249,7 +1250,8 @@ class Api:
         try:
             r = subprocess.run([str(L.ADB_EXE), "-s", serial, "shell",
                                 f"am start -a android.intent.action.VIEW -p {pkg} -d '{d['url']}'"],
-                               capture_output=True, text=True, timeout=15, creationflags=L.CREATE_NO_WINDOW)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               timeout=15, creationflags=L.CREATE_NO_WINDOW)
             out = (r.stdout + r.stderr).strip()
             ok = r.returncode == 0 and "Error" not in out
         except Exception as err:

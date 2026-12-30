@@ -461,8 +461,8 @@ def _reader_older_than_game(serial: str) -> bool:
     cmd = ("su 0 sh -c 'r=$(pidof cr_reader | cut -d\" \" -f1); g=$(pidof com.supercell.clashroyale | cut -d\" \" -f1); "
            "[ -n \"$r\" ] && [ -n \"$g\" ] && stat -c %Y /proc/$r /proc/$g'")
     try:
-        r = subprocess.run([str(ADB_EXE), "-s", serial, "shell", cmd], capture_output=True, text=True, timeout=6,
-                           creationflags=CREATE_NO_WINDOW)
+        r = subprocess.run([str(ADB_EXE), "-s", serial, "shell", cmd], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=6, creationflags=CREATE_NO_WINDOW)
         t = [int(x) for x in r.stdout.split()]
         return len(t) == 2 and t[0] < t[1]
     except Exception:
@@ -475,18 +475,21 @@ def adb_connected(serial: str = DEFAULT_ADB_SERIAL) -> bool:
     try:
         r = subprocess.run(
             [str(ADB_EXE), "devices"],
-            capture_output=True, text=True, timeout=3, creationflags=CREATE_NO_WINDOW,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=3, creationflags=CREATE_NO_WINDOW,
         )
         for line in r.stdout.splitlines():
             if serial in line and "\tdevice" in line:
                 return True
         subprocess.run(
             [str(ADB_EXE), "connect", serial],
-            capture_output=True, text=True, timeout=3, creationflags=CREATE_NO_WINDOW,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=3, creationflags=CREATE_NO_WINDOW,
         )
         r2 = subprocess.run(
             [str(ADB_EXE), "devices"],
-            capture_output=True, text=True, timeout=3, creationflags=CREATE_NO_WINDOW,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=3, creationflags=CREATE_NO_WINDOW,
         )
         return any(serial in ln and "\tdevice" in ln for ln in r2.stdout.splitlines())
     except Exception:
@@ -2474,12 +2477,14 @@ class LightLauncherApp(tk.Tk):
             self._log(f"Launching cr_reader (attempt {attempt}/3)...", "info")
             r = subprocess.run(
                 [str(ADB_EXE), "-s", serial, "shell", f"su 0 sh -c '{launch_cmd}'"],
-                capture_output=True, text=True, timeout=15, creationflags=CREATE_NO_WINDOW,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=15, creationflags=CREATE_NO_WINDOW,
             )
             if r.returncode != 0:
                 subprocess.run(
                     [str(ADB_EXE), "-s", serial, "shell", f"su -c '{launch_cmd}'"],
-                    capture_output=True, text=True, timeout=15, creationflags=CREATE_NO_WINDOW,
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    timeout=15, creationflags=CREATE_NO_WINDOW,
                 )
             subprocess.run(
                 [str(ADB_EXE), "-s", serial, "forward", f"tcp:{port}", f"tcp:{port}"],
@@ -2496,7 +2501,8 @@ class LightLauncherApp(tk.Tk):
         diag = subprocess.run(
             [str(ADB_EXE), "-s", serial, "shell",
              f"echo pid=$(pidof com.supercell.clashroyale); tail -n 5 /data/local/tmp/cr_reader_{port}.log 2>/dev/null"],
-            capture_output=True, text=True, timeout=5, creationflags=CREATE_NO_WINDOW,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=5, creationflags=CREATE_NO_WINDOW,
         )
         detail = (diag.stdout or diag.stderr or "").strip()
         self._log(f"Failed to attest cr_reader after 3 attempts. {detail}", "err")
@@ -2509,7 +2515,8 @@ class LightLauncherApp(tk.Tk):
         def _adb(*args: str, timeout: float = 30.0) -> subprocess.CompletedProcess:
             return subprocess.run(
                 [str(ADB_EXE), "-s", serial, *args],
-                capture_output=True, text=True, timeout=timeout, creationflags=CREATE_NO_WINDOW,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=timeout, creationflags=CREATE_NO_WINDOW,
             )
 
         def _su(cmd: str, timeout: float = 20.0) -> str:
@@ -2600,7 +2607,8 @@ class LightLauncherApp(tk.Tk):
                     "-H", "127.0.0.1:27042", "-p", str(pid),
                     "-l", str(NULLS_INJECT_JS), "-q", "-t", "15",
                 ],
-                capture_output=True, text=True, timeout=60, creationflags=CREATE_NO_WINDOW,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=60, creationflags=CREATE_NO_WINDOW,
             )
             out_txt = (res.stdout or "") + (res.stderr or "")
             if "'ok': True" not in out_txt and '"ok": true' not in out_txt.lower():

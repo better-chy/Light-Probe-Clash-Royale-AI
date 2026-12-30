@@ -577,7 +577,8 @@ class Geometry:
 def detect_resolution(adb: str, serial: str) -> str | None:
     try:
         proc = subprocess.run([adb, "-s", serial, "shell", "wm", "size"],
-                              capture_output=True, text=True, timeout=5, check=False)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=5, check=False)
         match = re.search(r"(\d+)x(\d+)", proc.stdout or "")
         return f"{match.group(1)}x{match.group(2)}" if match else None
     except Exception:
@@ -652,8 +653,8 @@ class FastTap:
         return False
 
     def _run(self, *args: str) -> str:
-        r = subprocess.run([*self._base, *args], capture_output=True, text=True, timeout=15,
-                           creationflags=self._flags)
+        r = subprocess.run([*self._base, *args], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=15, creationflags=self._flags)
         return r.stdout or ""
 
     def _read(self, stream) -> None:
@@ -770,6 +771,8 @@ class _LineReader:
 class Touch:
     ADB_TIMEOUT_S = 6.0
     ADB_MAX_FAILURES = 4                      # gestures lost in a row before the match is given up
+    FAST_TAP_RESTART_LOST = 2                 # consecutive unconfirmed plays before restarting fast_tap uinput
+    FAST_TAP_FALLBACK_LOST = 1                # unconfirmed plays after a fast_tap restart before ADB input tap fallback
 
     def __init__(self, adb: str, serial: str, geometry: Geometry, *, dry_run: bool, pause_ms: int = 120) -> None:
         self.adb, self.serial, self.geometry, self.dry_run, self.pause_ms = adb, serial, geometry, dry_run, pause_ms
@@ -779,6 +782,12 @@ class Touch:
         self._shell_lines: _LineReader | None = None
         self._adb_failures = 0
         self._cmd_seq: int = 0
+        self._last_tracker_id: int | None = None
+        self._counts: tuple[int, int] = (0, 0)
+        self._consecutive_lost: int = 0
+        self._fast_restarted_since_confirm: bool = False
+        self._ignore_pre_restart_lost: int = 0
+        self._adb_fallback: bool = False
         self._human = self._init_humanizer()
         self._overlay_trails_buf: list[dict] = []
         self._hover_enabled = os.environ.get("LIGHT_HUMAN_HOVER", "1") != "0"
@@ -857,7 +866,7 @@ class Touch:
         for prefix in ("", "su 0 "):
             try:
                 out = subprocess.run([self.adb, "-s", self.serial, "shell", prefix + "getevent -lp"],
-                                     capture_output=True, text=True, timeout=6,
+                                     capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=6,
                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout or ""
             except Exception:
                 continue
@@ -882,6 +891,8 @@ class Touch:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 bufsize=1,
             )
             self._shell_lines = _LineReader(self._shell_proc.stdout)
@@ -889,6 +900,106 @@ class Touch:
         except Exception:
             self._shell_proc = None
             return None
+
+    @staticmethod
+    def _clear_tracker_blocks(tracker: Any) -> None:
+        if tracker is None:
+            return
+        for attr in ("blocked_cells", "cell_failures", "blocked_slots"):
+            d = getattr(tracker, attr, None)
+            if isinstance(d, dict):
+                d.clear()
+
+    def _restart_fast_tap(self) -> bool:
+        if self._fast is not None:
+            try:
+                self._fast.close()
+            except Exception:
+                pass
+            self._fast = None
+        self._fast = self._start_fast_tap()
+        return self._fast is not None
+
+    def begin_match(self) -> None:
+        """At match start, restore fast_tap humanized mode if the previous match fell back to ADB taps."""
+        dead_proc = (
+            self._fast is not None
+            and getattr(self._fast, "_proc", None) is not None
+            and self._fast._proc.poll() is not None
+        )
+        if not self._adb_fallback and not dead_proc:
+            return
+        self._adb_fallback = False
+        self._fast_restarted_since_confirm = False
+        self._ignore_pre_restart_lost = 0
+        self._consecutive_lost = 0
+        if not self.dry_run and self._touch_dev is not None and os.environ.get("LIGHT_FAST_TAP") != "0":
+            print("[TOUCH] new match: restoring fast_tap humanized touchscreen", flush=True)
+            self._restart_fast_tap()
+
+    def new_round(self) -> None:
+        self._counts = (0, 0)
+        self._last_tracker_id = None
+        self.begin_match()
+
+    def note_results(self, confirmed: int, lost: int, tracker: Any = None) -> None:
+        """Two-tier self-healing when uinput virtual touches are dropped by Android InputDispatcher:
+        1) After 2 consecutive unconfirmed plays, restart fast_tap (recreates /dev/uinput) and unblock tiles.
+        2) If the next post-restart play still times out, switch the remainder of this match to ADB input tap."""
+        tid = id(tracker) if tracker is not None else None
+        if tid is not None and tid != self._last_tracker_id:
+            self._last_tracker_id = tid
+            self._counts = (0, 0)
+        elif confirmed < self._counts[0] or lost < self._counts[1]:
+            self._counts = (0, 0)
+        dc = max(0, int(confirmed) - self._counts[0])
+        dl = max(0, int(lost) - self._counts[1])
+        self._counts = (int(confirmed), int(lost))
+
+        if dc > 0:
+            self._consecutive_lost = 0
+            self._ignore_pre_restart_lost = 0
+            if not self._adb_fallback:
+                self._fast_restarted_since_confirm = False
+
+        if dl <= 0 or self.dry_run or self._adb_fallback:
+            return
+
+        if self._ignore_pre_restart_lost > 0:
+            absorbed = min(dl, self._ignore_pre_restart_lost)
+            self._ignore_pre_restart_lost -= absorbed
+            dl -= absorbed
+            if dl <= 0:
+                return
+
+        self._consecutive_lost += dl
+        if self._fast is not None and not self._fast_restarted_since_confirm:
+            if self._consecutive_lost >= self.FAST_TAP_RESTART_LOST:
+                print(f"[TOUCH] {self._consecutive_lost} consecutive plays unconfirmed: "
+                      "restarting fast_tap virtual touchscreen...", flush=True)
+                self._clear_tracker_blocks(tracker)
+                in_flight = len(getattr(tracker, "pending", ()) or ()) if tracker is not None else 0
+                self._consecutive_lost = 0
+                if self._restart_fast_tap():
+                    self._fast_restarted_since_confirm = True
+                    self._ignore_pre_restart_lost = in_flight
+                else:
+                    self._adb_fallback = True
+                    print("[TOUCH] fast_tap restart failed: switching this match to ADB input tap fallback", flush=True)
+        elif self._fast_restarted_since_confirm and self._consecutive_lost >= self.FAST_TAP_FALLBACK_LOST:
+            print("[TOUCH] play still unconfirmed after fast_tap restart: "
+                  "switching this match to ADB input tap fallback", flush=True)
+            self._clear_tracker_blocks(tracker)
+            if self._fast is not None:
+                try:
+                    self._fast.close()
+                except Exception:
+                    pass
+                self._fast = None
+            self._adb_fallback = True
+            self._fast_restarted_since_confirm = False
+            self._ignore_pre_restart_lost = 0
+            self._consecutive_lost = 0
 
     def close(self) -> None:
         if getattr(self, "_turn_clock", None) is not None:
@@ -960,7 +1071,7 @@ class Touch:
         return record
 
     def tap(self, x: int, y: int) -> None:
-        if self._fast is not None:
+        if self._fast is not None and not self._adb_fallback:
             if getattr(self._fast, "human_ready", False) and self._human is not None:
                 import human_touch
                 cmd = human_touch.format_stroke_command(self._human.button((x, y)))
@@ -1042,7 +1153,7 @@ class Touch:
         if not self.dry_run:
             if use_swipe:
                 self.swipe(card[0], card[1], arena[0], arena[1], 220)
-            elif self._fast is not None and getattr(self._fast, "human_ready", False) and self._human is not None:
+            elif not self._adb_fallback and self._fast is not None and getattr(self._fast, "human_ready", False) and self._human is not None:
                 import human_touch
                 use_curved_drag = (
                     self._human_drag_rate > 0.0
@@ -1067,7 +1178,7 @@ class Touch:
                     self._adb_shell(
                         f"input tap {card[0]} {card[1]} && sleep {self.pause_ms / 1000.0:.3f} && input tap {arena[0]} {arena[1]}"
                     )
-            elif self._fast is not None and self._fast.place(*self._device_point(*card), *self._device_point(*arena)):
+            elif not self._adb_fallback and self._fast is not None and self._fast.place(*self._device_point(*card), *self._device_point(*arena)):
                 record["mode"] = "fast_tap"
             else:
                 # Double-tap en une seule ligne sur le shell ADB persistant (0 spawn adb.exe).
@@ -1083,6 +1194,7 @@ class Touch:
         """Touche discretement une carte en main pendant un temps mort."""
         if (
             self.dry_run
+            or self._adb_fallback
             or not self._hover_enabled
             or self._human is None
             or self._fast is None
@@ -4144,6 +4256,8 @@ def run_single_match(
     from native_runner.training.v4.policy_session import PolicySessionV4
 
     out.mkdir(parents=True, exist_ok=True)
+    if force_owner is None and hasattr(touch, "begin_match"):
+        touch.begin_match()
     touches_before = len(touch.log)           # le journal des touches sert a toute la serie
     print("waiting for a battle...", flush=True)
     raw = wait_for_battle(probe, gate)
@@ -4773,8 +4887,8 @@ def run_single_match(
                       f"live-status {live_ms:.0f} ms | decision {decision.inference_ms:.0f} ms | "
                       f"touches {record.get('touch_ms', 0):.0f} ms")
             log.write_record(record)
-            if not sync_confirm and hasattr(touch, "note_results"):      # Rootless: lost cards slow the touches down
-                touch.note_results(pending_tracker.confirmed_count, pending_tracker.expired_count)
+            if not sync_confirm and hasattr(touch, "note_results"):      # Rootless / FastTap: self-heal on lost cards
+                touch.note_results(pending_tracker.confirmed_count, pending_tracker.expired_count, pending_tracker)
             if tally is not None:
                 tally.update(
                     tick=first.tick, decisions=decisions, plays=plays, elixir_sum=elixir_sum,

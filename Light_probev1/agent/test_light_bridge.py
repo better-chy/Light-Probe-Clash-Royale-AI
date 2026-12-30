@@ -434,6 +434,104 @@ class TestLightBridge(unittest.TestCase):
         self.assertEqual(enriched["stateName"], "deploying")
         self.assertEqual(len(enriched["tagNames"]), 1)
 
+    def test_touch_two_tier_self_healing_and_next_match_restore(self) -> None:
+        g900 = sb.Geometry.from_profile(sb.DEFAULT_GEOMETRY_PROFILES, "900x2000")
+        touch = sb.Touch("adb", "serial", g900, dry_run=True)
+        touch.dry_run, touch._touch_dev = False, ("/dev/input/event4", 1800, 4000)
+        shell, strokes, closed = [], [], []
+        touch._adb_shell = lambda *a: shell.append(" ".join(a))
+
+        class FakeFastHuman(sb.FastTap):
+            def __init__(self, tag: int):
+                self.tag = tag
+                self._proc = None
+                self.version = 6
+                self.human_ready = True
+
+            def send(self, command: str) -> bool:
+                strokes.append((self.tag, command))
+                return True
+
+            def close(self) -> None:
+                closed.append(self.tag)
+
+        spawned = [0]
+
+        def start_fast():
+            spawned[0] += 1
+            return FakeFastHuman(spawned[0])
+
+        touch._start_fast_tap = start_fast
+        touch._fast = start_fast()
+
+        tracker = sb.PendingActionTracker(owner=0)
+        # 5 normal confirmed plays, then 1 isolated loss -> no restart yet
+        touch.note_results(5, 0, tracker)
+        touch.note_results(5, 1, tracker)
+        self.assertEqual(spawned[0], 1)
+        self.assertFalse(touch._adb_fallback)
+
+        # Simulate false tile/slot blocks from failed touches + 1 pre-restart play still in flight
+        tracker._block_failed_cell(14, 21, 100.0)
+        tracker.blocked_slots[1] = 200.0
+        tracker.pending.append(object())  # 1 pre-restart play still in flight
+        self.assertTrue(tracker.blocked_cells and tracker.cell_failures and tracker.blocked_slots)
+
+        # 2nd consecutive loss -> Tier 1 restarts FastTap and clears false blocks
+        touch.note_results(5, 2, tracker)
+        self.assertEqual(closed, [1])
+        self.assertEqual(spawned[0], 2)
+        self.assertTrue(touch._fast_restarted_since_confirm)
+        self.assertFalse(touch._adb_fallback)
+        self.assertEqual((tracker.blocked_cells, tracker.cell_failures, tracker.blocked_slots), ({}, {}, {}))
+
+        # The 1 pre-restart play expires right after restart -> absorbed, does NOT trigger Tier 2
+        tracker.pending.clear()
+        touch.note_results(5, 3, tracker)
+        self.assertFalse(touch._adb_fallback)
+        self.assertIsNotNone(touch._fast)
+
+        # Post-restart play confirms -> back to healthy state
+        touch.note_results(6, 3, tracker)
+        self.assertFalse(touch._fast_restarted_since_confirm)
+        self.assertFalse(touch._adb_fallback)
+
+        # Now wedge again: 2 losses -> Tier 1 restart (tag 3), then 1 post-restart loss -> Tier 2 ADB fallback
+        touch.note_results(6, 5, tracker)
+        self.assertEqual(spawned[0], 3)
+        self.assertTrue(touch._fast_restarted_since_confirm)
+        tracker._block_failed_cell(9, 31, 300.0)
+        touch.note_results(6, 6, tracker)
+        self.assertTrue(touch._adb_fallback)
+        self.assertIsNone(touch._fast)
+        self.assertEqual(tracker.blocked_cells, {})
+
+        # In Tier 2, card plays and ability taps route through ADB input tap, hover is suppressed
+        rec = touch.play(0, 1, 8, 12, use_swipe=False)
+        self.assertEqual(rec["mode"], "tap")
+        self.assertEqual(len(shell), 1)
+        self.assertIn("input tap", shell[0])
+        ab = touch.activate_ability(source_entity=5000020, slot=1)
+        self.assertEqual(ab["mode"], "tap")
+        self.assertEqual(len(shell), 2)
+        self.assertFalse(touch.maybe_hover())
+
+        # Next match -> begin_match restores humanized FastTap automatically
+        touch.begin_match()
+        self.assertFalse(touch._adb_fallback)
+        self.assertEqual(spawned[0], 4)
+        rec2 = touch.play(0, 1, 8, 12, use_swipe=False)
+        self.assertEqual(rec2["mode"], "fast_tap_human")
+
+        # Cross-match consecutive timeout: 1 loss at end of Match A + 1 loss at start of Match B -> Tier 1 fires
+        tracker_a = sb.PendingActionTracker(owner=0)
+        touch.note_results(10, 0, tracker_a)
+        touch.note_results(10, 1, tracker_a)
+        self.assertEqual(spawned[0], 4)
+        tracker_b = sb.PendingActionTracker(owner=1)
+        touch.note_results(0, 1, tracker_b)
+        self.assertEqual(spawned[0], 5)
+
 
 if __name__ == "__main__":
     unittest.main()
