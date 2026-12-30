@@ -44,7 +44,7 @@
     "approx_kl": 0.01,
     "clipfrac": 0.3,
     "orig_min_games": 300,
-    "wr_orig_recent": 0.38,
+    "wr_orig_recent": 0.25,
     "window": 2000,
     "faults": 3,
     "refused": 0
