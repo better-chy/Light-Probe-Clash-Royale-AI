@@ -13,7 +13,7 @@ from mm_env import FURNACE, Arena
 from mm_model import DATA, DEFAULT, read, run_dir, setup, sha, write
 
 
-def fixtures(mode):
+def fixtures(mode, include_mm_losses=False):
     if mode not in ("quick", "full", "smoke"):
         raise ValueError(mode)
     result = []
@@ -23,6 +23,18 @@ def fixtures(mode):
             result.append(
                 {
                     "source": "losses",
+                    "seat": q,
+                    "seed": g["seed"],
+                    "candidate": g[f"deck{q}"],
+                    "deck": g[f"deck{1 - q}"],
+                }
+            )
+    if include_mm_losses and mode != "smoke":
+        for g in read(DATA / "exam_mastermind_losses_v1.json")["games"]:
+            q = g["model_side"]
+            result.append(
+                {
+                    "source": "mm_losses",
                     "seat": q,
                     "seed": g["seed"],
                     "candidate": g[f"deck{q}"],
@@ -46,7 +58,10 @@ def fixtures(mode):
                         "deck": FURNACE if source == "mirror" else decks[e["deck"]],
                     }
                 )
-    if len(result) != {"quick": 260, "full": 1184, "smoke": 2}[mode]:
+    expected = {"quick": 260, "full": 1184, "smoke": 2}[mode]
+    if include_mm_losses and mode != "smoke":
+        expected += len(read(DATA / "exam_mastermind_losses_v1.json")["games"])
+    if len(result) != expected:
         raise ValueError("incomplete fixtures")
     return result
 
@@ -141,10 +156,12 @@ class PlanExaminer:
 
 
 @torch.inference_mode()
-def examine(cfg, path, mode="quick", opponent="orig", battles=16):
+def examine(
+    cfg, path, mode="quick", opponent="orig", battles=16, include_mm_losses=False
+):
     from bot import MastermindBot
 
-    games = fixtures(mode)
+    games = fixtures(mode, include_mm_losses=include_mm_losses)
     rows = []
     bot = MastermindBot(checkpoint=path, device="cuda", dtype="bf16")
     examiner = (
@@ -207,6 +224,7 @@ def examine(cfg, path, mode="quick", opponent="orig", battles=16):
         "candidate": sha(path),
         "examiner": sha(examiner),
         "mode": mode,
+        "include_mm_losses": bool(include_mm_losses),
         "seed": 77,
         "live_queue": True,
         "rule": bot.describe(),
@@ -214,7 +232,7 @@ def examine(cfg, path, mode="quick", opponent="orig", battles=16):
         "games": rows,
         "summary": {},
     }
-    for source in ["all", "losses", "general", "mirror"]:
+    for source in ["all", "losses", "mm_losses", "general", "mirror"]:
         selected = [r for r in rows if source == "all" or r["source"] == source]
         if selected:
             report["summary"][source] = {
@@ -231,9 +249,12 @@ def compare(a, b):
     for k in ("examiner", "seed", "live_queue", "mode"):
         if a[k] != b[k]:
             raise ValueError(k)
+    inc = bool(a.get("include_mm_losses", False))
+    if inc != bool(b.get("include_mm_losses", False)):
+        raise ValueError("include_mm_losses")
     if any(r["errors"][k] for r in (a, b) for k in ("faults", "illegal", "refused")):
         raise ValueError("faulted exam")
-    fixtures_a = fixtures(a["mode"])
+    fixtures_a = fixtures(a["mode"], include_mm_losses=inc)
     slices = {"all": []}
     for x, y, g in zip(a["games"], b["games"], fixtures_a, strict=True):
         if any(x[k] != v or y[k] != v for k, v in g.items()):
@@ -262,17 +283,35 @@ def main():
     ap.add_argument("--mode", choices=["quick", "full", "smoke"], default="quick")
     ap.add_argument("--examiner", choices=["orig", "u280", "both"], default="orig")
     ap.add_argument("--battles", type=int, default=16)
+    ap.add_argument(
+        "--include-mm-losses",
+        action="store_true",
+        help="Also include exam_mastermind_losses_v1.json (22 paired real HoF losses).",
+    )
     args = ap.parse_args()
     cfg = setup(args.config)
     root = run_dir(cfg, args.run) / "exams"
     root.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     for opp in ["orig", "u280"] if args.examiner == "both" else [args.examiner]:
-        report = examine(cfg, args.candidate, args.mode, opp, args.battles)
-        name = f"{args.mode}_{opp}_{args.candidate.stem}"
+        report = examine(
+            cfg,
+            args.candidate,
+            args.mode,
+            opp,
+            args.battles,
+            include_mm_losses=args.include_mm_losses,
+        )
+        suffix = "_mmloss" if args.include_mm_losses else ""
+        name = f"{args.mode}{suffix}_{opp}_{args.candidate.stem}"
         if args.baseline or args.mode == "full":
             base = examine(
-                cfg, args.baseline or cfg["orig"], args.mode, opp, args.battles
+                cfg,
+                args.baseline or cfg["orig"],
+                args.mode,
+                opp,
+                args.battles,
+                include_mm_losses=args.include_mm_losses,
             )
             report["paired"] = compare(base, report)
             write(root / (name + "_baseline.json"), base)
