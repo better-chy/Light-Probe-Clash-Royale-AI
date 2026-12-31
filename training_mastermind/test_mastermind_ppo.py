@@ -101,6 +101,43 @@ class TestPPO(unittest.TestCase):
             )
             self.assertEqual(fingerprint(a), old)
 
+    def test_monitor_survives_transient_nvidia_smi_255(self):
+        import subprocess
+        from unittest.mock import patch
+
+        from mm_train import Monitor
+
+        calls = ["3500, 58\n", subprocess.CalledProcessError(255, ["nvidia-smi"]), "4100, 62\n"]
+
+        def fake_smi(*_a, **_kw):
+            item = calls.pop(0) if calls else "4100, 62\n"
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        with tempfile.TemporaryDirectory(dir=TEMP) as td:
+            root = Path(td)
+            with patch("mm_train.subprocess.check_output", side_effect=fake_smi):
+                mon = Monitor(root, interval=60.0)
+                try:
+                    self.assertEqual((mon.peak, mon.temp, mon.failures), (3500, 58, 0))
+                    # Mid-run exit 255 must NOT raise when strict=False
+                    mon.sample(strict=False)
+                    self.assertEqual(mon.failures, 1)
+                    self.assertIn("255", mon.last_error)
+                    # Next sample recovers cleanly
+                    mon.sample(strict=False)
+                    self.assertEqual((mon.peak, mon.temp, mon.failures), (4100, 62, 1))
+                finally:
+                    mon.close()
+            # Strict mode (startup / profile-only) still raises
+            with patch(
+                "mm_train.subprocess.check_output",
+                side_effect=subprocess.CalledProcessError(255, ["nvidia-smi"]),
+            ):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    Monitor(root, interval=60.0)
+
     def test_live_queue_mask(self):
         from mm_env import mask_queue
 

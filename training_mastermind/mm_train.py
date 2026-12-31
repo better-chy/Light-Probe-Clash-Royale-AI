@@ -33,40 +33,54 @@ from mm_rollout import Collector
 
 
 class Monitor:
-    def __init__(self, root):
+    def __init__(self, root, interval=2.0):
         self.root = root
+        self.interval = interval
         self.stop = threading.Event()
         self.peak = 0
         self.temp = 0
-        self.sample()
+        self.failures = 0
+        self.last_error = None
+        self.sample(strict=True)
         self.thread = threading.Thread(target=self.loop, daemon=True)
         self.thread.start()
 
-    def sample(self):
-        line = subprocess.check_output(
-            [
-                "nvidia-smi",
-                "--query-gpu=memory.used,temperature.gpu",
-                "--format=csv,noheader,nounits",
-                "-i",
-                "0",
-            ],
-            text=True,
-            timeout=10,
-        ).strip()
-        mem, temp = map(int, line.split(","))
+    def sample(self, strict=False):
+        try:
+            line = subprocess.check_output(
+                [
+                    "nvidia-smi",
+                    "--query-gpu=memory.used,temperature.gpu",
+                    "--format=csv,noheader,nounits",
+                    "-i",
+                    "0",
+                ],
+                text=True,
+                timeout=10,
+            ).strip()
+            mem, temp = map(int, line.split(","))
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            self.failures += 1
+            self.last_error = str(exc)
+            if strict:
+                raise
+            if torch.cuda.is_available() and torch.cuda.is_initialized():
+                self.peak = max(self.peak, int(torch.cuda.memory_reserved() // 2**20))
+            return
         self.peak = max(self.peak, mem)
         self.temp = max(self.temp, temp)
-        with (self.root / "gpu.csv").open("a") as f:
-            f.write(f"{time.time()},{mem},{temp}\n")
+        try:
+            with (self.root / "gpu.csv").open("a") as f:
+                f.write(f"{time.time()},{mem},{temp}\n")
+        except OSError as exc:
+            self.failures += 1
+            self.last_error = str(exc)
+            if strict:
+                raise
 
     def loop(self):
-        while not self.stop.wait(0.5):
-            try:
-                self.sample()
-            except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                self.error = exc
-                return
+        while not self.stop.wait(self.interval):
+            self.sample(strict=False)
 
     def close(self):
         self.stop.set()
@@ -195,9 +209,7 @@ def train(args, cfg, root, monitor):
                 cb == cc
             ) != args.profile_only:
                 raise RuntimeError("actor/critic mutation contract failed")
-            monitor.sample()
-            if hasattr(monitor, "error"):
-                raise monitor.error
+            monitor.sample(strict=args.profile_only)
             row = dict(
                 stats,
                 **details,
@@ -215,6 +227,7 @@ def train(args, cfg, root, monitor):
                 rollout_s=rollout,
                 gpu_peak_mib=monitor.peak,
                 temp_peak_c=monitor.temp,
+                smi_failures=monitor.failures,
                 torch_peak_mib=torch.cuda.max_memory_allocated() / 2**20,
             )
             print(json.dumps(row, allow_nan=False), flush=True)
@@ -279,6 +292,10 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     if (root / "train_log.jsonl").exists() and not args.resume:
         raise FileExistsError(root)
+    if args.resume and (root / "STOPPED.txt").exists():
+        (root / "STOPPED.txt").replace(
+            root / f"STOPPED_before_resume_{int(time.time())}.txt"
+        )
     code = root / ("code" if not args.resume else f"code_resume_{time.time_ns()}")
     code.mkdir()
     for f in HERE.glob("*.py"):

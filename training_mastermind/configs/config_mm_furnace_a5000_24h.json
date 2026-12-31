@@ -38,7 +38,7 @@
     "losses_mix": 0.1,
     "mirror_mix": 0.15
   },
-  "save_every": 20,
+  "save_every": 10,
   "keep_states": 3,
   "stop": {
     "approx_kl": 0.01,
