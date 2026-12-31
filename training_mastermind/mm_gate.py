@@ -29,7 +29,8 @@ def gate(root, cfg, state, update):
     folder.mkdir(exist_ok=True)
     pin = root / "checkpoints/best.pt"
     name = folder / "best.json"
-    model = root / "models" / f"mm_furnace_u{update:04d}.pt"
+    prefix = cfg.get("model_prefix", "mm_furnace")
+    model = root / "models" / f"{prefix}_u{update:04d}.pt"
     if update == 0:
         if name.exists():
             raise FileExistsError(name)

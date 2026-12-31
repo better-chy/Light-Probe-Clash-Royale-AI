@@ -23,6 +23,43 @@ FURNACE = {
     "forms": {"FirespiritHut": "evo", "BattleRam": "evo", "ElectroWizard": "hero"},
 }
 
+MINER_BALLOON_29 = {
+    "cards": [
+        "Balloon",
+        "BarbLog",
+        "BombTower",
+        "Snowball",
+        "IceGolemite",
+        "Miner",
+        "Musketeer",
+        "Skeletons",
+    ],
+    "forms": {"Balloon": "hero", "Musketeer": "evo", "Skeletons": "evo"},
+    "tower": "King_PrincessTowers",
+}
+
+
+def resolve_deck(cfg):
+    """Resolve and validate the trained deck without changing the FURNACE default."""
+    deck = cfg.get("deck")
+    if deck is None:
+        return FURNACE
+    if not isinstance(deck, dict) or not isinstance(deck.get("cards"), list):
+        raise ValueError("deck must contain a cards list")
+    cards = list(deck["cards"])
+    if len(cards) != 8 or len(set(cards)) != 8 or not all(isinstance(c, str) and c for c in cards):
+        raise ValueError("deck must contain eight distinct card names")
+    forms = deck.get("forms", {})
+    if not isinstance(forms, dict) or not set(forms).issubset(cards):
+        raise ValueError("deck forms must refer to cards in the deck")
+    if not all(v in ("evo", "hero") for v in forms.values()):
+        raise ValueError("deck forms must be evo or hero")
+    return {
+        "cards": cards,
+        "forms": dict(forms),
+        "tower": deck.get("tower", "King_PrincessTowers"),
+    }
+
 
 def flags(schema, d):
     return [
@@ -50,23 +87,29 @@ class League:
         self.mirror, self.losses = c["mirror_mix"], c["losses_mix"]
         if min(self.mirror, self.losses) < 0 or self.mirror + self.losses > 1:
             raise ValueError(c)
+        self.deck = resolve_deck(cfg)
         self.pool = [
             d
             for d in read(DATA / "deck_pool_stage2_v2.json")["decks"]
             if d["src"] == "base"
         ]
-        # Preserve all 42 source matches, including repeated decks.
-        self.pain = [
-            g["deck" + str(1 - g["model_side"])]
-            for g in read(DATA / "exam_my_losses_v2.json")["games"][::2]
-        ]
+        # Preserve all 42 source matches, including repeated decks, only when
+        # the league actually samples the pain layer.
+        if self.losses:
+            pain_file = c.get("pain_file") or (DATA / "exam_my_losses_v2.json")
+            self.pain = [
+                g["deck" + str(1 - g["model_side"])]
+                for g in read(Path(pain_file))["games"][::2]
+            ]
+        else:
+            self.pain = []
         self.order = []
         self.number = 0
 
     def draw(self):
         x = random.random()
         if x < self.mirror:
-            src, deck = "mirror", FURNACE
+            src, deck = "mirror", self.deck
         elif x < self.mirror + self.losses:
             src, deck = "losses", random.choice(self.pain)
         else:
@@ -95,6 +138,7 @@ class Arena:
         root = Path(cfg["crforge_dir"])
         self.tables = root / "tables" / cfg["tables_version"]
         self.count = int(count)
+        self.deck = resolve_deck(cfg)
         args = {k: cfg[k] for k in ("level", "tower_level", "mask_version", "decision_ticks")}
         if tuple(args.values()) != (16, 16, 2, 5):
             raise ValueError(args)
@@ -127,7 +171,7 @@ class Arena:
         players = []
         for spec in specs:
             q = int(spec["seat"])
-            ds = [spec.get("candidate", FURNACE), spec["deck"]]
+            ds = [spec.get("candidate", self.deck), spec["deck"]]
             if q:
                 ds.reverse()
             fs = [flags(self.schema, d) for d in ds]

@@ -1,4 +1,5 @@
 import os
+import copy
 import sys
 import tempfile
 import types
@@ -19,7 +20,7 @@ from mm_model import (
     setup,
 )
 from mm_seq import compact, pack, pack_chunks, seq_forward, seq_forward_batch, snapshot
-from mm_env import Arena, FURNACE
+from mm_env import Arena, FURNACE, MINER_BALLOON_29, League, resolve_deck
 
 CFG = setup(
     os.getenv("MM_CONFIG")
@@ -185,17 +186,89 @@ class TestPPO(unittest.TestCase):
         self.assertTrue(guarded_masks(bot, obs, mask, [0]).all())
 
     def test_league(self):
-        import copy
-
-        from mm_env import League
-
         cfg = copy.deepcopy(CFG)
         cfg["league"].update(mirror_mix=0, losses_mix=0)
         l = League(cfg)
-        self.assertEqual(len(l.pain), 42)
+        self.assertEqual(l.pain, [])
         games = [l.draw() for _ in l.pool]
         self.assertEqual(len({id(g["deck"]) for g in games}), len(l.pool))
         self.assertEqual({g["controller"] for g in games}, {"orig"})
+
+    def test_miner_balloon_deck_and_league(self):
+        cfg = copy.deepcopy(CFG)
+        cfg["deck"] = copy.deepcopy(MINER_BALLOON_29)
+        cfg["league"].update(mirror_mix=1.0, losses_mix=0.0)
+        self.assertEqual(resolve_deck(cfg), MINER_BALLOON_29)
+        l = League(cfg)
+        self.assertEqual(l.pain, [])
+        self.assertEqual(l.draw()["deck"], MINER_BALLOON_29)
+        self.assertEqual(l.draw()["source"], "mirror")
+
+    def test_miner_balloon_fixtures_and_cross_deck_guard(self):
+        from mm_exam import compare, fixtures
+
+        self.assertEqual(len(fixtures("quick")), 260)
+        self.assertEqual(len(fixtures("full")), 1184)
+        quick = fixtures("quick", deck=MINER_BALLOON_29)
+        full = fixtures("full", deck=MINER_BALLOON_29)
+        self.assertEqual(len(quick), 260)
+        self.assertEqual(len(full), 1100)
+        self.assertEqual({g["source"] for g in quick}, {"general", "mirror"})
+        self.assertEqual(sum(g["source"] == "general" for g in quick), 200)
+        self.assertEqual(sum(g["source"] == "mirror" for g in quick), 60)
+        self.assertTrue(all(g["candidate"] == MINER_BALLOON_29 for g in quick))
+        self.assertTrue(
+            all(g["deck"] == MINER_BALLOON_29 for g in quick if g["source"] == "mirror")
+        )
+
+        def report(deck, value=1):
+            fs = fixtures("quick", deck=deck)
+            return {
+                "mode": "quick",
+                "candidate": str(value),
+                "examiner": "frozen",
+                "seed": 77,
+                "live_queue": True,
+                "deck": deck,
+                "include_furnace_losses": deck == FURNACE,
+                "include_mm_losses": False,
+                "errors": {"faults": 0, "illegal": 0, "refused": 0},
+                "games": [dict(g, result=value) for g in fs],
+            }
+
+        with self.assertRaises(ValueError):
+            compare(report(FURNACE), report(MINER_BALLOON_29))
+
+    def test_miner_balloon_config_and_model_prefix(self):
+        from mm_train import save_update
+
+        path = Path(__file__).parent / "configs/config_mm_miner_balloon_24h.json"
+        cfg = setup(path)
+        self.assertEqual(resolve_deck(cfg), MINER_BALLOON_29)
+        self.assertEqual(cfg["model_prefix"], "mm_miner_balloon")
+        self.assertEqual(cfg["league"]["losses_mix"], 0.0)
+        with tempfile.TemporaryDirectory(dir=TEMP) as td:
+            root = Path(td)
+            actor = torch.nn.Linear(2, 1)
+            ema = torch.nn.Linear(2, 1)
+            critic = torch.nn.Linear(2, 1)
+            learner = types.SimpleNamespace(
+                actor=actor,
+                ema=ema,
+                critic=critic,
+                opt=torch.optim.Adam(actor.parameters()),
+                cfg=cfg,
+                update=4,
+                steps=0,
+                lr_scale=1.0,
+            )
+            with mock.patch("mm_train.export_actor_checkpoint") as export, mock.patch(
+                "mm_train.torch.cuda.get_rng_state", return_value=torch.zeros(1)
+            ):
+                save_update(root, learner, types.SimpleNamespace(number=0, order=[]), [], False)
+            exported = [str(call.args[1]) for call in export.call_args_list]
+            self.assertTrue(any("mm_miner_balloon_u0004.pt" in p for p in exported))
+            self.assertTrue(any("ema_u0004.pt" in p for p in exported))
 
     def test_paired_gate(self):
         from mm_exam import fixtures

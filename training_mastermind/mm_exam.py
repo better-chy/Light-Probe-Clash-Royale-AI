@@ -9,15 +9,21 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from mm_env import FURNACE, Arena
+from mm_env import FURNACE, Arena, resolve_deck
 from mm_model import DATA, DEFAULT, read, run_dir, setup, sha, write
 
 
-def fixtures(mode, include_mm_losses=False):
+def fixtures(mode, include_mm_losses=False, deck=None, include_furnace_losses=None):
     if mode not in ("quick", "full", "smoke"):
         raise ValueError(mode)
+    hero_deck = deck or FURNACE
+    use_furnace_losses = (
+        hero_deck == FURNACE
+        if include_furnace_losses is None
+        else bool(include_furnace_losses)
+    )
     result = []
-    if mode != "smoke":
+    if use_furnace_losses and mode != "smoke":
         for g in read(DATA / "exam_my_losses_v2.json")["games"]:
             q = g["model_side"]
             result.append(
@@ -29,7 +35,7 @@ def fixtures(mode, include_mm_losses=False):
                     "deck": g[f"deck{1 - q}"],
                 }
             )
-    if include_mm_losses and mode != "smoke":
+    if use_furnace_losses and include_mm_losses and mode != "smoke":
         for g in read(DATA / "exam_mastermind_losses_v1.json")["games"]:
             q = g["model_side"]
             result.append(
@@ -46,7 +52,11 @@ def fixtures(mode, include_mm_losses=False):
     if paper["pool_sha"] != sha(pool):
         raise ValueError("wrong frozen pool")
     decks = read(pool)["decks"]
-    counts = {"smoke": (0, 1), "quick": (58, 30), "full": (500, 50)}
+    counts = (
+        {"smoke": (0, 1), "quick": (58, 30), "full": (500, 50)}
+        if use_furnace_losses
+        else {"smoke": (0, 1), "quick": (100, 30), "full": (500, 50)}
+    )
     for source, n in zip(("general", "mirror"), counts[mode]):
         for e in paper["entries"][:n]:
             for q in (0, 1):
@@ -55,11 +65,16 @@ def fixtures(mode, include_mm_losses=False):
                         "source": source,
                         "seat": q,
                         "seed": e["seed"],
-                        "deck": FURNACE if source == "mirror" else decks[e["deck"]],
+                        "deck": hero_deck if source == "mirror" else decks[e["deck"]],
+                        **({"candidate": hero_deck} if not use_furnace_losses else {}),
                     }
                 )
-    expected = {"quick": 260, "full": 1184, "smoke": 2}[mode]
-    if include_mm_losses and mode != "smoke":
+    expected = (
+        {"quick": 260, "full": 1184, "smoke": 2}[mode]
+        if use_furnace_losses
+        else {"quick": 260, "full": 1100, "smoke": 2}[mode]
+    )
+    if use_furnace_losses and include_mm_losses and mode != "smoke":
         expected += len(read(DATA / "exam_mastermind_losses_v1.json")["games"])
     if len(result) != expected:
         raise ValueError("incomplete fixtures")
@@ -161,7 +176,14 @@ def examine(
 ):
     from bot import MastermindBot
 
-    games = fixtures(mode, include_mm_losses=include_mm_losses)
+    hero_deck = resolve_deck(cfg)
+    use_furnace_losses = hero_deck == FURNACE
+    games = fixtures(
+        mode,
+        include_mm_losses=include_mm_losses,
+        deck=hero_deck,
+        include_furnace_losses=use_furnace_losses,
+    )
     rows = []
     bot = MastermindBot(checkpoint=path, device="cuda", dtype="bf16")
     examiner = (
@@ -233,6 +255,8 @@ def examine(
         "examiner": sha(examiner),
         "mode": mode,
         "include_mm_losses": bool(include_mm_losses),
+        "deck": hero_deck,
+        "include_furnace_losses": use_furnace_losses,
         "seed": 77,
         "live_queue": True,
         "rule": bot.describe(),
@@ -260,9 +284,22 @@ def compare(a, b):
     inc = bool(a.get("include_mm_losses", False))
     if inc != bool(b.get("include_mm_losses", False)):
         raise ValueError("include_mm_losses")
+    deck_a = a.get("deck", FURNACE)
+    deck_b = b.get("deck", FURNACE)
+    if deck_a != deck_b:
+        raise ValueError("deck")
+    furnace_a = bool(a.get("include_furnace_losses", deck_a == FURNACE))
+    furnace_b = bool(b.get("include_furnace_losses", deck_b == FURNACE))
+    if furnace_a != furnace_b:
+        raise ValueError("include_furnace_losses")
     if any(r["errors"][k] for r in (a, b) for k in ("faults", "illegal", "refused")):
         raise ValueError("faulted exam")
-    fixtures_a = fixtures(a["mode"], include_mm_losses=inc)
+    fixtures_a = fixtures(
+        a["mode"],
+        include_mm_losses=inc,
+        deck=deck_a,
+        include_furnace_losses=furnace_a,
+    )
     slices = {"all": []}
     for x, y, g in zip(a["games"], b["games"], fixtures_a, strict=True):
         if any(x[k] != v or y[k] != v for k, v in g.items()):

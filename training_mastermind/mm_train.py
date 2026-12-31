@@ -109,7 +109,8 @@ def save_update(root, l, league, recent, final, *, rollback=False):
     tag = f"u{l.update:04d}" + ("_final" if final else "")
     if rollback:
         tag += "_rollback"
-    for name, net in [("mm_furnace", l.actor), ("ema", l.ema)]:
+    prefix = l.cfg.get("model_prefix", "mm_furnace")
+    for name, net in [(prefix, l.actor), ("ema", l.ema)]:
         export_actor_checkpoint(net, root / "models" / f"{name}_{tag}.pt")
     state = {k: getattr(l, k).state_dict() for k in ("actor", "ema", "critic", "opt")}
     path = root / "checkpoints" / f"train_state_{tag}.pt"
