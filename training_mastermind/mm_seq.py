@@ -24,6 +24,36 @@ class Prefix:
     rings: tuple
 
 
+def pack_chunks(chunks, device):
+    """Pack variable-length chunks as ``(B, T, ...)`` tensors.
+
+    Padding is deliberately filled with the last real row of each chunk.  The
+    returned ``valid`` mask makes those rows invisible to the learner, while
+    keeping the spatial encoder's shape contract intact for a single batched
+    CUDA launch.
+    """
+    if not chunks:
+        raise ValueError("pack_chunks requires at least one chunk")
+    batch = len(chunks)
+    lengths = np.asarray([len(ch) for ch in chunks], dtype=np.int64)
+    if np.any(lengths <= 0):
+        raise ValueError("empty chunk")
+    tmax = int(lengths.max())
+    def frame_of(row):
+        return row["obs"] if isinstance(row, dict) and "obs" in row else row
+
+    frames = []
+    valid = np.zeros((batch, tmax), dtype=bool)
+    for b, ch in enumerate(chunks):
+        frames.extend([frame_of(r) for r in ch])
+        valid[b, : len(ch)] = True
+        if len(ch) < tmax:
+            frames.extend([frame_of(ch[-1])] * (tmax - len(ch)))
+    flat, widths = pack(frames, device)
+    obs = {k: v.reshape(batch, tmax, *v.shape[1:]) for k, v in flat.items()}
+    return obs, widths.reshape(batch, tmax), torch.as_tensor(valid, device=device)
+
+
 def snapshot(hist, seat):
     """Copy already rotated keys and unrotated values, oldest first, before writing t."""
     start = int(hist.step_cpu[seat])
@@ -113,51 +143,176 @@ def temporal(block, x, past, start, window, tokens, dtype):
     return x + block.ffn(block.norm2(x))
 
 
+def temporal_batch(block, x, past, starts, window, tokens, dtype):
+    """Batched form of :func:`temporal` with independently sized prefixes.
+
+    Prefixes are right-padded and masked per row.  The position and causal
+    masks are built from each row's absolute stream step, so this is identical
+    to running ``temporal`` once per chunk while allowing SDPA to process the
+    batch in one call.
+    """
+    from mastermind.model import rope_cos_sin
+
+    dev = x.device
+    batch, length = x.shape[:2]
+    step = torch.arange(length, device=dev, dtype=torch.long) // tokens
+    starts = starts.to(device=dev, dtype=torch.long).reshape(batch)
+    positions = starts[:, None] + step[None, :]
+    cos, sin = rope_cos_sin(
+        positions.reshape(-1), block.head_dim, dev, x.dtype
+    )
+    cos = cos.reshape(batch, length, -1)
+    sin = sin.reshape(batch, length, -1)
+    q, k, v = block.project_qkv_step(x, cos, sin)
+
+    prefix_lengths = torch.as_tensor(
+        [min(int(s), window - 1) * tokens for s in starts.detach().cpu().tolist()],
+        device=dev,
+        dtype=torch.long,
+    )
+    pmax = int(prefix_lengths.max().item()) if batch else 0
+    heads, head_dim = k.shape[1], k.shape[-1]
+    old_k = k.new_zeros((batch, heads, pmax, head_dim))
+    old_v = v.new_zeros((batch, heads, pmax, head_dim))
+    for b, plen in enumerate(prefix_lengths.tolist()):
+        if plen:
+            old_k[b, :, :plen] = past[b][0].to(device=dev, dtype=k.dtype)
+            old_v[b, :, :plen] = past[b][1].to(device=dev, dtype=v.dtype)
+    keys = torch.cat((old_k, k), dim=2)
+    values = torch.cat((old_v, v), dim=2)
+
+    prefix_pos = starts[:, None] - (prefix_lengths // tokens)[:, None] + (
+        torch.arange(pmax, device=dev)[None, :] // tokens
+    )
+    key_pos = torch.cat((prefix_pos, positions), dim=1)
+    age = positions[:, :, None] - key_pos[:, None, :]
+    mask = (age >= 0) & (age < window)
+    if pmax:
+        mask[:, :, :pmax] &= (
+            torch.arange(pmax, device=dev)[None, None, :] < prefix_lengths[:, None, None]
+        )
+    y = F.scaled_dot_product_attention(q, keys, values, attn_mask=mask[:, None])
+    x = x + block.out(y.transpose(1, 2).reshape_as(x))
+    return x + block.ffn(block.norm2(x))
+
+
 def seq_forward(actor, critic, obs, widths, prefix, cand, dtype):
-    """cand=-1 denotes wait. tile_logits is sparse in chronological order."""
+    """Single-chunk compatibility wrapper around :func:`seq_forward_batch`."""
+    out = seq_forward_batch(
+        actor,
+        critic,
+        {k: v.unsqueeze(0) for k, v in obs.items()},
+        widths.reshape(1, -1),
+        [prefix],
+        cand.reshape(1, -1),
+        dtype,
+        valid=torch.ones((1, cand.numel()), device=cand.device, dtype=torch.bool),
+    )
+    return {
+        k: (v[0] if k in ("d", "gate_logits", "cand_logits", "value") else v)
+        for k, v in out.items()
+        if k not in ("valid", "tile_rows")
+    }
+
+
+def seq_forward_batch(actor, critic, obs, widths, prefixes, cand, dtype, valid=None):
+    """Batched causal sequence forward for ``cand`` shaped ``(B, T)``.
+
+    ``prefixes`` contains one snapshot per row.  Outputs retain the padded
+    ``(B, T, ...)`` shape and include ``valid`` so callers can flatten only
+    real trajectory rows before calculating PPO losses.
+    """
     cfg = actor.config
-    len(widths)
     dev = cand.device
+    if cand.ndim != 2 or len(prefixes) != cand.shape[0]:
+        raise ValueError("cand must be (B,T) and prefixes must have length B")
+    batch, length = cand.shape
+    if valid is None:
+        valid = torch.ones((batch, length), device=dev, dtype=torch.bool)
+    flat_obs = {k: v.reshape(batch * length, *v.shape[2:]) for k, v in obs.items()}
+    flat_widths = widths.reshape(-1)
     with torch.autocast(
         dev.type, dtype=torch.bfloat16, enabled=dtype == torch.bfloat16
     ):
-        board, mask, xy, radius, scene, cond, h = spatial(actor, obs, widths)
-        h = h.to(dtype)[None]
+        board, mask, xy, radius, scene, cond, h = spatial(actor, flat_obs, flat_widths)
+        board = board.reshape(batch, length, *board.shape[1:])
+        mask = mask.reshape(batch, length, *mask.shape[1:])
+        xy = xy.reshape(batch, length, *xy.shape[1:])
+        radius = radius.reshape(batch, length, *radius.shape[1:])
+        scene = scene.reshape(batch, length, *scene.shape[1:])
+        cond = cond.reshape(batch, length, *cond.shape[1:])
+        h = h.reshape(batch, length, *h.shape[1:]).to(dtype)
+        long = h
         for i, block in enumerate(actor.long_blocks):
-            h = temporal(
-                block, h, prefix.rings[i], prefix.start, cfg.long_window, 1, dtype
+            long = temporal_batch(
+                block,
+                long,
+                [p.rings[i] for p in prefixes],
+                torch.as_tensor([p.start for p in prefixes], device=dev),
+                cfg.long_window,
+                1,
+                dtype,
             )
-        long = actor.long_norm(h[0])
+        long = actor.long_norm(long)
         short = scene.to(dtype) + actor.scene_slot_emb.to(dtype)
-        short = temporal(
+        short = short.reshape(batch, length * cfg.scene_tokens, -1)
+        short = temporal_batch(
             actor.short_blocks[0],
-            short.reshape(1, -1, cfg.d_model),
-            prefix.rings[2],
-            prefix.start,
+            short,
+            [p.rings[2] for p in prefixes],
+            torch.as_tensor([p.start for p in prefixes], device=dev),
             cfg.short_window,
             cfg.scene_tokens,
             dtype,
         )
         short = actor.short_norm(short.reshape_as(scene))
-        d = actor.fuse_decision(long, actor.short_pool_proj(short), cond, board, mask)
-        heroes = actor.gather_heroes(board, obs["role"], obs["ability_unit_slot"])
-        cs = actor.build_candidates(
-            board, obs["identity"], obs["ability_card"], *heroes
+        board_f = board.reshape(batch * length, *board.shape[2:])
+        mask_f = mask.reshape(batch * length, *mask.shape[2:])
+        cond_f = cond.reshape(batch * length, *cond.shape[2:])
+        short_f = short.reshape(batch * length, *short.shape[2:])
+        d_f = actor.fuse_decision(
+            long.reshape(batch * length, -1),
+            actor.short_pool_proj(short_f),
+            cond_f,
+            board_f,
+            mask_f,
         )
-        gate = actor.gate_logits(d, cs, obs["legal_cand"])
-        scores = actor.cand_logits(d, cs, obs["legal_cand"])
-        j = torch.where((cand >= 0) & (cand < 4))[0]
+        d = d_f.reshape(batch, length, -1)
+        role_f = flat_obs["role"]
+        identity_f = flat_obs["identity"]
+        ability_card_f = flat_obs["ability_card"]
+        ability_unit_slot_f = flat_obs["ability_unit_slot"]
+        heroes = actor.gather_heroes(board_f, role_f, ability_unit_slot_f)
+        cs = actor.build_candidates(
+            board_f, identity_f, ability_card_f, *heroes
+        )
+        legal_f = flat_obs["legal_cand"]
+        gate = actor.gate_logits(d_f, cs, legal_f).reshape(batch, length, -1)
+        scores = actor.cand_logits(d_f, cs, legal_f).reshape(batch, length, -1)
+        cand_f = cand.reshape(-1)
+        j = torch.where((cand_f >= 0) & (cand_f < 4))[0]
         tiles = (
             actor.tile_head(
-                d[j], cs[j, cand[j]], board[j], short[j], xy[j], radius[j], mask[j]
+                d_f[j],
+                cs[j, cand_f[j]],
+                board_f[j],
+                short.reshape(batch * length, *short.shape[2:])[j],
+                xy.reshape(batch * length, *xy.shape[2:])[j],
+                radius.reshape(batch * length, *radius.shape[2:])[j],
+                mask_f[j],
             )
             if len(j)
             else d.new_empty((0, 576))
         )
+        # Tile rows are sparse in chronological order, matching the legacy API.
+        valid_flat = valid.reshape(-1)
+        tile_rows = j[valid_flat[j]]
     return {
         "d": d,
         "gate_logits": gate,
         "cand_logits": scores,
         "tile_logits": tiles,
         "value": critic(d),
+        "tile_rows": tile_rows,
+        "valid": valid,
     }

@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 from mm_model import TrainingPolicy, write
-from mm_seq import pack, seq_forward
+from mm_seq import pack, pack_chunks, seq_forward, seq_forward_batch
 
 
 def masked_lp(x, legal):
@@ -93,23 +93,40 @@ class Learner:
         self.lr_scale = 1.0
 
     def recompute(self, ch):
-        def column(key, rows=ch, shape=(), dtype=torch.float32):
+        return self.recompute_batch([ch])
+
+    def recompute_batch(self, chunks):
+        """Recompute one or more chunks in a single batched sequence forward."""
+        if not chunks:
+            raise ValueError("empty chunk batch")
+        all_rows = [r for ch in chunks for r in ch]
+        def column(key, rows=all_rows, shape=(), dtype=torch.float32):
             return torch.as_tensor(
                 np.asarray([r[key] for r in rows]), device=self.device, dtype=dtype
             ).reshape(len(rows), *shape)
 
-        plays = [r for r in ch if 0 <= r["cand"] < 4]
-        obs, widths = pack([r["obs"] for r in ch], self.device)
-        cand = column("cand", dtype=torch.long)
-        out = seq_forward(
-            TrainingPolicy(self.actor),
-            self.critic,
-            obs,
-            widths,
-            ch[0]["prefix"],
-            cand,
-            torch.bfloat16,
+        plays = [r for r in all_rows if 0 <= r["cand"] < 4]
+        obs, widths, valid = pack_chunks(chunks, self.device)
+        batch, length = valid.shape
+        cand_np = np.full((batch, length), -1, dtype=np.int64)
+        prefixes = []
+        for b, ch in enumerate(chunks):
+            cand_np[b, : len(ch)] = [r["cand"] for r in ch]
+            prefixes.append(ch[0]["prefix"])
+        cand = torch.as_tensor(cand_np, device=self.device, dtype=torch.long)
+        out = seq_forward_batch(
+            TrainingPolicy(self.actor), self.critic, obs, widths, prefixes, cand,
+            torch.bfloat16, valid=valid,
         )
+        valid_flat = valid.reshape(-1)
+        play_all = (cand.reshape(-1) >= 0) & (cand.reshape(-1) < 4)
+        out = dict(out)
+        out["tile_logits"] = out["tile_logits"][valid_flat[play_all]]
+        out["d"] = out["d"].reshape(-1, out["d"].shape[-1])[valid_flat]
+        out["gate_logits"] = out["gate_logits"].reshape(-1, 2)[valid_flat]
+        out["cand_logits"] = out["cand_logits"].reshape(-1, 6)[valid_flat]
+        out["value"] = out["value"].reshape(-1)[valid_flat]
+        cand = cand.reshape(-1)[valid_flat]
         ref = {
             "gate_logits": column("ref_gate_logits", shape=(2,)),
             "cand_logits": column("ref_cand_logits", shape=(6,)),
@@ -117,7 +134,7 @@ class Learner:
         }
         lp, parts = factorized(
             out,
-            obs["legal_cand"],
+            obs["legal_cand"].reshape(-1, obs["legal_cand"].shape[-1])[valid_flat],
             cand,
             column("tile", plays, dtype=torch.long),
             column("tile_mask", plays, (576,), torch.bool),
@@ -161,8 +178,9 @@ class Learner:
             group = chunks[b :: cfg["minibatches"]]
             count = sum(map(len, group))
             self.opt.zero_grad(set_to_none=True)
-            for ch in group:
-                lp, v, parts, col = self.recompute(ch)
+            batch_size = max(1, int(cfg.get("seq_batch_size", 1)))
+            for first in range(0, len(group), batch_size):
+                lp, v, parts, col = self.recompute_batch(group[first : first + batch_size])
                 ratio_log = lp - col("logp")
                 ratio = ratio_log.exp()
                 adv = col("adv")

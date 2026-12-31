@@ -1,6 +1,9 @@
 import os
+import sys
 import tempfile
+import types
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +18,8 @@ from mm_model import (
     load_actor,
     setup,
 )
-from mm_seq import compact, pack, seq_forward, snapshot
+from mm_seq import compact, pack, pack_chunks, seq_forward, seq_forward_batch, snapshot
+from mm_env import Arena, FURNACE
 
 CFG = setup(
     os.getenv("MM_CONFIG")
@@ -360,6 +364,156 @@ class TestPPO(unittest.TestCase):
                 print(dev, dt, size, err, flush=True)
                 for k, v in err.items():
                     self.assertLess(v, 1e-4 if dt == torch.float32 else 0.005, k)
+
+    def test_batched_chunks_exact_parity(self):
+        """Four different prefix lengths and chunk lengths match single-chunk replay."""
+        dev = torch.device("cpu")
+        torch.manual_seed(123)
+        actor = TrainingPolicy(load_actor(CFG["orig"], dev))
+        critic = MastermindCritic().to(dev)
+        rng = np.random.default_rng(12)
+        chunks, prefixes, cands = [], [], []
+        for seat, length in enumerate((3, 5, 7, 9)):
+            h = StreamingHistory(actor, 1, dev, dtype=torch.float32)
+            for _ in range(seat + 1):
+                n = 32
+                warm = {
+                    "role": np.zeros((1, n), np.uint8),
+                    "identity": rng.integers(2, 90, (1, n), np.int16),
+                    "buff_ids": np.zeros((1, n, 3), np.int16),
+                    "nums": rng.random((1, n, 53), dtype=np.float32),
+                    "prev": np.zeros((1, 16), np.float32),
+                    "ability_card": np.array([[3, 0]], np.int16),
+                    "ability_unit_slot": np.array([[29, -1]], np.int16),
+                    "legal_cand": np.array([[1, 1, 1, 1, 1, 0]], bool),
+                }
+                warm["role"][0, :29] = [1] + [2] * 13 + [3] * 8 + [4] + [5] * 6
+                h.step(warm, np.array([0]))
+            prefixes.append(snapshot(h, 0))
+            rows = []
+            choices = []
+            for _ in range(length):
+                n = 32
+                enc = {
+                    "role": np.zeros((1, n), np.uint8),
+                    "identity": rng.integers(2, 90, (1, n), np.int16),
+                    "buff_ids": np.zeros((1, n, 3), np.int16),
+                    "nums": rng.random((1, n, 53), dtype=np.float32),
+                    "prev": np.zeros((1, 16), np.float32),
+                    "ability_card": np.array([[3, 0]], np.int16),
+                    "ability_unit_slot": np.array([[29, -1]], np.int16),
+                    "legal_cand": np.array([[1, 1, 1, 1, 1, 0]], bool),
+                }
+                enc["role"][0, :29] = [1] + [2] * 13 + [3] * 8 + [4] + [5] * 6
+                rows.append(compact(enc, 0))
+                choices.append(0)
+                h.step(enc, np.array([0]))
+            chunks.append(rows)
+            cands.append(choices)
+        obs, widths, valid = pack_chunks(chunks, dev)
+        cand = torch.full(valid.shape, -1, dtype=torch.long)
+        for b, values in enumerate(cands):
+            cand[b, : len(values)] = torch.tensor(values)
+        batched = seq_forward_batch(
+            actor, critic, obs, widths, prefixes, cand, torch.float32, valid=valid
+        )
+        batched["d"].sum().backward()
+        self.assertTrue(all(torch.isfinite(p.grad).all() for p in actor.parameters() if p.grad is not None))
+        flat_valid = valid.reshape(-1)
+        for key in ("d", "gate_logits", "cand_logits", "value"):
+            got = batched[key].reshape(-1, *batched[key].shape[2:])[flat_valid]
+            expected = []
+            for ch, prefix, values in zip(chunks, prefixes, cands):
+                one_obs, one_width = pack(ch, dev)
+                one = seq_forward(
+                    actor, critic, one_obs, one_width, prefix,
+                    torch.tensor(values), torch.float32
+                )
+                expected.append(one[key])
+            torch.testing.assert_close(got, torch.cat(expected), rtol=0, atol=1e-5)
+        play_all = flat_valid.new_zeros(flat_valid.shape, dtype=torch.bool)
+        play_all[flat_valid] = True
+        got_tiles = batched["tile_logits"][flat_valid[play_all]]
+        expected_tiles = []
+        for ch, prefix, values in zip(chunks, prefixes, cands):
+            one_obs, one_width = pack(ch, dev)
+            one = seq_forward(
+                actor, critic, one_obs, one_width, prefix,
+                torch.tensor(values), torch.float32
+            )
+            expected_tiles.append(one["tile_logits"])
+        torch.testing.assert_close(got_tiles, torch.cat(expected_tiles), rtol=0, atol=1e-5)
+
+    def test_arena_multislot_wave_and_fault_isolation(self):
+        class Schema:
+            version = 4
+            slot_evolution = 1
+            slot_hero = 2
+            seat_ints = 8
+            header = {}
+            entity = {}
+            kinds = {"character": 1}
+            winner_draw = 2
+            header_ints = 1
+            entity_ints = 1
+
+        class FakeVector:
+            def __init__(self, count, threads, **kwargs):
+                self.count, self.threads = count, threads
+                self.schema = Schema()
+                self.metadata = {"mask_version": 2, "vocabulary": {"data_version": "test"}}
+                self.card_id = lambda _: 99
+                self.vocabulary, self.buff_names = ["x"], ["b"]
+                self.observations = np.zeros((count, 2, 8), np.int32)
+                self.masks = np.ones((count, 2, 3), np.uint8)
+                self.actions = np.zeros((count, 2), np.int32)
+                self.dones = np.zeros(count, np.uint8)
+                self.infos = np.zeros((count, 1), np.int32)
+                self.reset_calls, self.step_calls = [], 0
+
+            def set_autoreset(self, value):
+                self.autoreset = value
+
+            def reset(self, *args):
+                self.reset_calls.append(args)
+
+            def step(self, actions):
+                self.step_calls += 1
+                np.copyto(self.actions, actions)
+
+            def close(self):
+                pass
+
+        fake_mod = types.SimpleNamespace(
+            LadderConfig=lambda **kw: kw,
+            SideSetup=lambda **kw: types.SimpleNamespace(**kw),
+            VectorBattle=FakeVector,
+        )
+        cfg = {
+            "crforge_dir": "/tmp/crforge",
+            "tables_version": "test",
+            "level": 16,
+            "tower_level": 16,
+            "mask_version": 2,
+            "decision_ticks": 5,
+            "env_threads": 3,
+        }
+        with mock.patch.dict(sys.modules, {"crforge_env": fake_mod}):
+            arena = Arena(cfg, 3)
+            specs = [
+                {"seed": i + 1, "seat": i % 2, "deck": FURNACE}
+                for i in range(3)
+            ]
+            players = arena.reset_wave(specs)
+            self.assertEqual(arena.vector.count, 3)
+            self.assertEqual(arena.vector.threads, 3)
+            self.assertEqual(len(arena.vector.reset_calls), 1)
+            self.assertEqual(len(players), 3)
+            arena._step_result = lambda i, counters: "fault" if i == 1 else None
+            outcomes = arena.step_batch(np.zeros((3, 2), np.int32), {}, [0, 1, 2])
+            self.assertEqual(outcomes, {0: None, 1: "fault", 2: None})
+            self.assertEqual(arena.vector.step_calls, 1)
+            arena.close()
 
 
 if __name__ == "__main__":

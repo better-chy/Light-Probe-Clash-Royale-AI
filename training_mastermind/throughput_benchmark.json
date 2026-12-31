@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-30",
+  "device": "NVIDIA GeForce RTX 4090 Laptop GPU",
+  "config": {
+    "battles": 20,
+    "env_threads": 8,
+    "seq_batch_size": 2,
+    "decision_ticks": 5,
+    "level": 16,
+    "mask_version": 2
+  },
+  "baseline": {
+    "source": "E:/cr_train_runs/mm_furnace_profile/profile.log",
+    "rows": 18620,
+    "elapsed_s": 265.7,
+    "steps_per_sec": 70.08,
+    "rollout_s": 153.3,
+    "train_plus_check_s": 112.4,
+    "torch_peak_mib": 1555,
+    "faults": 0,
+    "illegal": 0,
+    "refused": 0
+  },
+  "runs": [
+    {
+      "name": "mm_tp_games20",
+      "games_per_update": 20,
+      "rows": 18620,
+      "elapsed_s": 67.47,
+      "steps_per_sec": 276.14,
+      "rollout_s": 50.66,
+      "train_plus_check_s": 16.81,
+      "gpu_peak_mib": 2257,
+      "torch_peak_mib": 628.1,
+      "ram_max_rss_mib": 2479.0,
+      "temperature_peak_c": 63,
+      "faults": 0,
+      "illegal": 0,
+      "refused": 0,
+      "abilities_per_game": 1.55,
+      "first_batch_check": {
+        "logp_mean_diff": 0.000301981,
+        "value_max_diff": 0.000148659,
+        "passed": true
+      },
+      "speedup_vs_baseline": 3.94
+    },
+    {
+      "name": "mm_tp_games40",
+      "games_per_update": 40,
+      "rows": 38489,
+      "elapsed_s": 135.15,
+      "steps_per_sec": 284.83,
+      "rollout_s": 99.84,
+      "train_plus_check_s": 35.31,
+      "gpu_peak_mib": 2245,
+      "torch_peak_mib": 537.1,
+      "temperature_peak_c": 66,
+      "faults": 0,
+      "illegal": 0,
+      "refused": 0,
+      "abilities_per_game": 1.725,
+      "first_batch_check": {
+        "logp_mean_diff": 0.000303282,
+        "value_max_diff": 0.000148659,
+        "passed": true
+      },
+      "speedup_vs_baseline": 4.06
+    }
+  ],
+  "profile_only": {
+    "rows": 18620,
+    "steps_per_sec": 242.35,
+    "rollout_s": 50.68,
+    "gpu_peak_mib": 4225,
+    "torch_peak_mib": 2400.1,
+    "temperature_peak_c": 66,
+    "first_batch_check": {
+      "logp_mean_diff": 0.000301981,
+      "value_max_diff": 0.000148659,
+      "passed": true
+    }
+  },
+  "notes": [
+    "The first autoreset-off implementation hit the CRForge native limitation that a done slot cannot be stepped in a multi-slot VectorBattle.",
+    "Arena therefore uses native autoreset and consumes the one-step info.reset record. Replacement episodes are ignored until the next synchronized wave.",
+    "The 20/40 runs had zero faults, illegal actions, and refused actions."
+  ]
+}

@@ -12,6 +12,8 @@
   "battles": 36,
   "games_per_update": 72,
   "seq_len": 64,
+  "seq_batch_size": 2,
+  "env_threads": 8,
   "epochs": 1,
   "minibatches": 4,
   "amp": "bf16",

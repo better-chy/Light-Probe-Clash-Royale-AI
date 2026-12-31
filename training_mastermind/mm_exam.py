@@ -183,13 +183,17 @@ def examine(
         # Common starts avoid splitting the original bot into one forward per distinct age.
         for start in range(0, len(games), a.count):
             batch = games[start : start + a.count]
-            live = set(range(len(batch)))
+            active_len = len(batch)
+            if active_len < a.count:
+                batch = batch + [games[0]] * (a.count - active_len)
+            live = set(range(active_len))
             uses = Counter()
             for i, g in enumerate(batch):
                 q = g["seat"]
-                players = a.reset(i, g)
-                bot.begin(i, q, players[q])
-                opp.begin(i, 1 - q, players[1 - q])
+                if i == 0:
+                    players = a.reset_wave(batch)
+                bot.begin(i, q, players[i][q])
+                opp.begin(i, 1 - q, players[i][1 - q])
             for _ in range(1500):
                 if not live:
                     break
@@ -198,9 +202,13 @@ def examine(
                 a.observe(ix)
                 moves = bot.act(ix, qs)
                 replies = opp.act(ix, 1 - qs)
+                action_matrix = np.zeros((a.count, 2), dtype=np.int32)
                 for i, q, x, y in zip(ix, qs, moves, replies):
                     uses[i] += int(x >= a.schema.first_ability)
-                    r = a.step(i, [x, y] if q == 0 else [y, x], errors)
+                    action_matrix[i] = [x, y] if q == 0 else [y, x]
+                outcomes = a.step_batch(action_matrix, errors, ix)
+                for i, q, x, y in zip(ix, qs, moves, replies):
+                    r = outcomes[int(i)]
                     if r == "fault":
                         raise RuntimeError("exam fault")
                     if r is not None:

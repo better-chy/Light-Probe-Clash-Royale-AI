@@ -159,107 +159,83 @@ class Collector:
             last_ability_run_refusal=0,
             last_run_refusal=0,
         )
-        episodes = []
-        results = []
-        live = {}
-        left = self.cfg["games_per_update"]
-        frame = 0
-
-        def start(i):
-            nonlocal left
-            if left == 0:
-                return
-            spec = self.league.draw()
-            players = a.reset(i, spec)
-            for q in (0, 1):
-                bot.begin(i, q, players[q])
-            hist.reset_seats([2 * i, 2 * i + 1])
-            live[i] = []
-            left -= 1
-
-        for i in range(a.count):
-            start(i)
-        while live:
-            ids = np.array(list(live))
-            n = len(ids)
-            a.observe(ids)
-            specs = [a.specs[i] for i in ids]
-            own = np.array([s["seat"] for s in specs])
-            slots = np.r_[2 * ids + own, 2 * ids + 1 - own]
-            enc, masks, raw = encode(bot, a, slots, frame)
-            pref = {
-                i: snapshot(hist, slots[j])
-                for j, i in enumerate(ids)
-                if len(live[i]) % self.cfg["seq_len"] == 0
-            }
-            contexts = {}
-            enemy = {}
-            for key, h in [("self", hist), ("orig", bot.hist)]:
-                opp = [j for j, s in enumerate(specs) if s["controller"] == key]
-                rows = list(range(n)) + [j + n for j in opp]
-                ctx = contexts[key] = h.step(subset(enc, rows), slots[rows])
-                if opp:
-                    enemy.update(
-                        opponents(
-                            bot,
-                            enc,
-                            masks,
-                            slots,
-                            n,
-                            opp,
-                            h,
-                            ctx,
-                            n,
+        episodes, results = [], []
+        target = int(self.cfg["games_per_update"])
+        completed = 0
+        while completed < target:
+            # A wave starts all JVM slots together.  If the final wave is
+            # partial, unused slots still receive valid games but are ignored
+            # so VectorBattle.reset remains a single native call.
+            specs = [self.league.draw() for _ in range(a.count)]
+            players = a.reset_wave(specs)
+            for i in range(a.count):
+                for q in (0, 1):
+                    bot.begin(i, q, players[i][q])
+            hist.reset_seats(np.arange(2 * a.count))
+            active_count = min(a.count, target - completed)
+            live = {i: [] for i in range(active_count)}
+            frame = 0
+            while live:
+                ids = np.array(sorted(live), dtype=np.int64)
+                n = len(ids)
+                a.observe(ids)
+                specs = [a.specs[i] for i in ids]
+                own = np.array([s["seat"] for s in specs])
+                slots = np.r_[2 * ids + own, 2 * ids + 1 - own]
+                enc, masks, raw = encode(bot, a, slots, frame)
+                pref = {
+                    i: snapshot(hist, slots[j])
+                    for j, i in enumerate(ids)
+                    if len(live[i]) % self.cfg["seq_len"] == 0
+                }
+                contexts = {}
+                enemy = {}
+                for key, h in [("self", hist), ("orig", bot.hist)]:
+                    opp = [j for j, s in enumerate(specs) if s["controller"] == key]
+                    rows = list(range(n)) + [j + n for j in opp]
+                    ctx = contexts[key] = h.step(subset(enc, rows), slots[rows])
+                    if opp:
+                        enemy.update(opponents(
+                            bot, enc, masks, slots, n, opp, h, ctx, n,
                             [s["diverse"] for s in specs],
-                        )
+                        ))
+                recs = trained(
+                    contexts["self"], contexts["orig"], hist, bot.hist,
+                    self.critic, enc, masks, n,
+                )
+                action_matrix = np.zeros((a.count, 2), dtype=np.int32)
+                for j, i in enumerate(ids):
+                    r = recs[j]
+                    if len(live[i]) % self.cfg["seq_len"] == 0:
+                        r["prefix"] = pref.get(i, snapshot(hist, slots[j]))
+                    live[i].append(r)
+                    q = own[j]
+                    action_matrix[i, q] = commit(
+                        bot, enc, raw, frame, j, slots[j], r["cand"], r["tile"]
                     )
-            recs = trained(
-                contexts["self"],
-                contexts["orig"],
-                hist,
-                bot.hist,
-                self.critic,
-                enc,
-                masks,
-                n,
-            )
-            for j, i in enumerate(ids):
-                r = recs[j]
-                if i in pref:
-                    r["prefix"] = pref[i]
-                live[i].append(r)
-                q = own[j]
-                actions = [0, 0]
-                actions[q] = commit(
-                    bot, enc, raw, frame, j, slots[j], r["cand"], r["tile"]
-                )
-                actions[1 - q] = commit(
-                    bot, enc, raw, frame, n + j, slots[n + j], *enemy[j]
-                )
-                outcome = a.step(i, actions, count)
-                if outcome is None:
-                    if len(live[i]) > 1500:
-                        raise RuntimeError("battle stalled")
-                    continue
-                episode = live.pop(i)
-                if outcome == "fault":
-                    if count["faults"] > self.cfg["stop"]["faults"]:
-                        raise RuntimeError(f"faults={count['faults']}")
-                    left += 1
-                else:
+                    action_matrix[i, 1 - q] = commit(
+                        bot, enc, raw, frame, n + j, slots[n + j], *enemy[j]
+                    )
+                outcomes = a.step_batch(action_matrix, count, ids)
+                for i, outcome in outcomes.items():
+                    if outcome is None:
+                        if len(live[i]) > 1500:
+                            raise RuntimeError("battle stalled")
+                        continue
+                    episode = live.pop(i)
+                    if outcome == "fault":
+                        if count["faults"] > self.cfg["stop"]["faults"]:
+                            raise RuntimeError(f"faults={count['faults']}")
+                        continue
                     episode[-1]["reward"] += outcome
                     episodes.append(episode)
-                    results.append(
-                        dict(
-                            specs[j],
-                            result=outcome,
-                            steps=len(episode),
-                            confirmed_casts=len(a.casts[i]),
-                            abilities=sum(x["cand"] >= 4 for x in episode),
-                        )
-                    )
-                start(i)
-            frame += 1
+                    results.append(dict(
+                        a.specs[i], result=outcome, steps=len(episode),
+                        confirmed_casts=len(a.casts[i]),
+                        abilities=sum(x["cand"] >= 4 for x in episode),
+                    ))
+                frame += 1
+            completed = len(results)
         steps = sum(map(len, episodes))
         legal = sum(
             r["obs"]["legal_cand"][4:].any().item() for ep in episodes for r in ep

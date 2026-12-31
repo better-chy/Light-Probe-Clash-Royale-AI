@@ -1,5 +1,6 @@
 """Schema-4 isolated simulator and the public observation boundary."""
 
+import os
 import random
 from pathlib import Path
 from types import SimpleNamespace
@@ -86,130 +87,115 @@ class League:
 
 
 class Arena:
-    """Independent resets, contiguous batched views for upstream bot.bind/act."""
+    """One multi-slot VectorBattle, with wave resets and contiguous batched views."""
 
     def __init__(self, cfg, count):
         from crforge_env import LadderConfig, VectorBattle
 
         root = Path(cfg["crforge_dir"])
         self.tables = root / "tables" / cfg["tables_version"]
-        self.count = count
-        args = {
-            k: cfg[k]
-            for k in ("level", "tower_level", "mask_version", "decision_ticks")
-        }
+        self.count = int(count)
+        args = {k: cfg[k] for k in ("level", "tower_level", "mask_version", "decision_ticks")}
         if tuple(args.values()) != (16, 16, 2, 5):
             raise ValueError(args)
-        self.vectors = [
-            VectorBattle(
-                1,
-                1,
-                install=root / "env/build/install/env",
-                tables=self.tables,
-                config=LadderConfig(arena="Arena_L", **args),
-            )
-            for _ in range(count)
-        ]
-        for v in self.vectors:
-            v.set_autoreset(False)
-        v = self.vectors[0]
+        threads = int(cfg.get("env_threads", min(8, max(1, (os.cpu_count() or 2) // 2))))
+        self.vector = VectorBattle(
+            self.count, threads, install=root / "env/build/install/env",
+            tables=self.tables, config=LadderConfig(arena="Arena_L", **args),
+        )
+        # VectorEnv cannot advance another slot while a slot is done when
+        # autoreset is disabled.  Autoreset keeps the native batch stepping
+        # legal.  Arena consumes the one-step ``info["reset"]`` record and
+        # discards the replacement episode until the next synchronized wave.
+        self.vector.set_autoreset(True)
+        v = self.vector
+        self.vectors = [SimpleNamespace(schema=v.schema, vocabulary=v.vocabulary, buff_names=v.buff_names) for _ in range(self.count)]
         self.schema, self.metadata, self.card_id = v.schema, v.metadata, v.card_id
-        if (
-            v.schema.version != 4
-            or self.metadata["mask_version"] != 2
-            or self.metadata["vocabulary"]["data_version"] != cfg["tables_version"]
-        ):
+        if (v.schema.version != 4 or self.metadata["mask_version"] != 2
+                or self.metadata["vocabulary"]["data_version"] != cfg["tables_version"]):
             raise ValueError("Expected isolated Schema 4 / mask 2")
-        self.observations = np.empty((count, 2, v.schema.seat_ints), np.int32)
-        self.masks = np.empty((count, 2, v.masks.shape[-1]), np.uint8)
-        self.known = [set() for _ in range(count * 2)]
-        self.specs = {}
-        self.casts = {}
+        self.observations, self.masks = v.observations, v.masks
+        self.known = [set() for _ in range(self.count * 2)]
+        self.specs, self.casts = {}, {}
 
-    def reset(self, i, spec):
+    def reset_wave(self, specs):
         from crforge_env import SideSetup
 
-        q = spec["seat"]
-        ds = [spec.get("candidate", FURNACE), spec["deck"]]
-        if q:
-            ds.reverse()
-        fs = [flags(self.schema, d) for d in ds]
-        self.vectors[i].reset(
-            [spec["seed"]],
-            ds[0]["cards"],
-            ds[1]["cards"],
-            *fs,
-            *(SideSetup(towers=d.get("tower", "King_PrincessTowers")) for d in ds),
-        )
-        self.specs[i] = spec
-        self.casts[i] = set()
-        for a in (0, 1):
-            self.known[2 * i + a].clear()
-        return [
-            SimpleNamespace(
-                deck=d["cards"],
-                slots=f,
-                card_level=16,
-                rng=np.random.default_rng([spec.get("draw_seed", 77), spec["seed"], a]),
-            )
-            for a, (d, f) in enumerate(zip(ds, fs))
-        ]
+        if len(specs) != self.count:
+            raise ValueError(f"reset_wave needs {self.count} specs, got {len(specs)}")
+        decks0, decks1, slots0, slots1, setups0, setups1, seeds = [], [], [], [], [], [], []
+        players = []
+        for spec in specs:
+            q = int(spec["seat"])
+            ds = [spec.get("candidate", FURNACE), spec["deck"]]
+            if q:
+                ds.reverse()
+            fs = [flags(self.schema, d) for d in ds]
+            seeds.append(spec["seed"])
+            decks0.append(ds[0]["cards"])
+            decks1.append(ds[1]["cards"])
+            slots0.append(fs[0])
+            slots1.append(fs[1])
+            setups0.append(SideSetup(towers=ds[0].get("tower", "King_PrincessTowers")))
+            setups1.append(SideSetup(towers=ds[1].get("tower", "King_PrincessTowers")))
+            players.append([
+                SimpleNamespace(deck=d["cards"], slots=f, card_level=16,
+                                 rng=np.random.default_rng([spec.get("draw_seed", 77), spec["seed"], a]))
+                for a, (d, f) in enumerate(zip(ds, fs))
+            ])
+        self.vector.reset(seeds, decks0, decks1, slots0, slots1, setups0, setups1)
+        self.specs = {i: spec for i, spec in enumerate(specs)}
+        self.casts = {i: set() for i in range(self.count)}
+        for i in range(self.count):
+            self.known[2 * i].clear()
+            self.known[2 * i + 1].clear()
+        return players
+
+    def reset(self, i, spec):
+        if self.count != 1 or int(i) != 0:
+            raise RuntimeError("multi-slot Arena requires reset_wave")
+        return self.reset_wave([spec])[0]
 
     def observe(self, indices):
         for i in indices:
-            v = self.vectors[i]
-            self.observations[i] = v.observations[0]
-            self.masks[i] = v.masks[0]
             for q in (0, 1):
-                mask_queue(
-                    self.observations[i, q], self.schema.header, self.known[2 * i + q]
-                )
+                mask_queue(self.observations[i, q], self.schema.header, self.known[2 * i + q])
 
-    def step(self, i, actions, counters):
-        v = self.vectors[i]
-        for q, a in enumerate(actions):
-            if a < 0 or a >= self.masks.shape[-1] or not self.masks[i, q, a]:
-                counters["refused"] += 1
-                raise RuntimeError(f"off-mask action {i=} {q=} {a=}")
-            v.actions[0, q] = a
-        v.step()
-        info = v.info(0)
+    def step_batch(self, actions, counters, indices):
+        active = [int(i) for i in indices]
+        matrix = np.zeros((self.count, 2), dtype=np.int32)
+        for i in active:
+            for q, a in enumerate(actions[i]):
+                if a < 0 or a >= self.masks.shape[-1] or not self.masks[i, q, a]:
+                    counters["refused"] += 1
+                    raise RuntimeError(f"off-mask action {i=} {q=} {a=}")
+                matrix[i, q] = a
+        self.vector.step(matrix)
+        return {i: self._step_result(i, counters) for i in active}
+
+    def _step_result(self, i, counters):
+        v, info = self.vector, self.vector.info(i)
         counters["illegal"] += info["illegal_0"] + info["illegal_1"]
         if info["illegal_0"] or info["illegal_1"]:
             raise RuntimeError(str(info))
         q = self.specs[i]["seat"]
-        # Count a cast once by entity and activation tick, only on our own side.
-        obs = v.observations[0, q]
-        s = self.schema
-        h = s.header
-        e = s.entity
+        obs = v.observations[i, q]
+        s, h, e = self.schema, self.schema.header, self.schema.entity
         n = int(obs[h["entity_count"][0]])
-        rows = obs[s.header_ints : s.header_ints + n * s.entity_ints].reshape(
-            n, s.entity_ints
-        )
-        for row in rows[
-            (rows[:, e["ability_ticks"]] >= 0)
-            & (rows[:, e["ability_ticks"]] <= 5)
-            & (rows[:, e["side"]] == 0)
-            & (rows[:, e["kind"]] == s.kinds["character"])
-        ]:
-            self.casts[i].add(
-                (
-                    int(row[e["id"]]),
-                    int(obs[h["tick"][0]]) - int(row[e["ability_ticks"]]),
-                )
-            )
-        counters["refused"] += int(
-            np.count_nonzero(v.observations[0, :, h["last_refusal"][0]])
-        )
+        rows = obs[s.header_ints : s.header_ints + n * s.entity_ints].reshape(n, s.entity_ints)
+        for row in rows[(rows[:, e["ability_ticks"]] >= 0) & (rows[:, e["ability_ticks"]] <= 5)
+                        & (rows[:, e["side"]] == 0) & (rows[:, e["kind"]] == s.kinds["character"] )]:
+            self.casts[i].add((int(row[e["id"]]), int(obs[h["tick"][0]]) - int(row[e["ability_ticks"]])))
+        counters["refused"] += int(np.count_nonzero(v.observations[i, :, h["last_refusal"][0]]))
         for name in ("last_ability_run_refusal", "last_run_refusal"):
             code = int(obs[h[name][0]])
             counters[name] += int(code != 0)
             if code:
                 counters[f"{name}_code_{code}"] += 1
-        if not v.dones[0]:
+        ended = bool(info.get("reset"))
+        if not ended and not v.dones[i]:
             return None
-        if v.fault(0) or info["not_modelled"]:
+        if v.fault(i) or info["not_modelled"]:
             counters["faults"] += 1
             return "fault"
         if info["truncated"]:
@@ -222,9 +208,13 @@ class Arena:
             raise RuntimeError(str(info))
         return 1 if w == q else -1
 
+    def step(self, i, actions, counters):
+        matrix = np.zeros((self.count, 2), dtype=np.int32)
+        matrix[int(i)] = actions
+        return self.step_batch(matrix, counters, [int(i)])[int(i)]
+
     def close(self):
-        for v in self.vectors:
-            v.close()
+        self.vector.close()
 
 
 def guarded_masks(bot, obs, masks, slots):
