@@ -42,6 +42,7 @@ HERE = Path(__file__).resolve().parent
 SONDE = HERE.parent
 if str(SONDE) not in sys.path:
     sys.path.insert(0, str(SONDE))
+import cpu_threads
 
 # ---------------------------------------------------------------- attestation epinglee
 EXPECTED_LIBG_BUILD_ID = "6c2b4a7f47d8670685e0dadd1f5bcdcd50ea1f88"
@@ -1260,6 +1261,31 @@ def _same_card(object_card: int, card: int) -> bool:
     return object_card % 1_000_000 == card % 1_000_000
 
 
+class GamePace:
+    """Warn once when observed game ticks advance substantially slower than wall clock."""
+    SLOW, SHARE, ENOUGH = 0.8, 0.03, 200
+
+    def __init__(self) -> None:
+        self._last: deque = deque()
+        self.seen = self.slow = 0
+        self._told = False
+
+    def add(self, tick: int, now: float) -> bool:
+        self._last.append((tick, now))
+        while self._last and now - self._last[0][1] > 1.2:
+            self._last.popleft()
+        if not self._last:
+            return False
+        spent = now - self._last[0][1]
+        if spent > 0.6:
+            self.seen += 1
+            self.slow += (tick - self._last[0][0]) * TICK_MS / 1000.0 / spent < self.SLOW
+        if self._told or self.seen < self.ENOUGH or self.slow < self.SHARE * self.seen:
+            return False
+        self._told = True
+        return True
+
+
 class PendingActionTracker:
     """Suit les poses en attente de confirmation, calcule effective_elixir et bloque
     temporairement (1 s) les emplacements dont le geste a echoue."""
@@ -1272,6 +1298,7 @@ class PendingActionTracker:
         self.blocked_cells: dict[tuple[int, int], float] = {}
         self.confirmed_count: int = 0
         self.expired_count: int = 0
+        self.lost: list[TrackedPendingAction] = []
         self.landed: list[dict] = []      # where our troops and buildings appeared, against the tile asked
         self.ability_blocked: dict[int, float] = {}
         self.ability_spend: list[tuple[float, float, float]] = []   # (until, cost, elixir before the tap)
@@ -1443,15 +1470,20 @@ class PendingActionTracker:
                 self.pending = [p for p in self.pending if p is not entry]
                 for other in self.pending:
                     other.shared += entry.cost
+                self.ability_spend = [(until, cost, before - entry.cost)
+                                      for until, cost, before in self.ability_spend]
                 self.confirmed_count += 1
                 self.cell_failures.pop((entry.col, entry.row), None)
         still_pending: list[TrackedPendingAction] = []
         for entry in self.pending:
             age = t - entry.created_monotonic
-            if age < entry.timeout_s or (age < entry.timeout_s + 2.0 and self._on_its_way(entry, raw)):
+            tick = raw.get("tick")
+            played = (int(tick) - entry.requested_tick) / 20 if tick is not None else age
+            if age < entry.timeout_s or (played < entry.timeout_s and age < entry.timeout_s + 3.0) or (age < entry.timeout_s + 2.0 and self._on_its_way(entry, raw)):
                 still_pending.append(entry)
             else:
                 self.expired_count += 1
+                self.lost.append(entry)
                 # Bloque temporairement la case en echec pour eviter de boucler sur une case non cliquable.
                 self._block_failed_cell(entry.col, entry.row, t)
         self.pending = still_pending
@@ -4383,6 +4415,7 @@ def run_single_match(
 
     tracker_cls = GolemPendingActionTracker if getattr(loaded, "is_golemsmash", False) else PendingActionTracker
     pending_tracker = tracker_cls(block_duration_s=1.0, owner=owner)
+    pace = GamePace()
     event_tracker = EventTracker()
     emote_engine, emote_tapper = None, None
     if battle_info.get("mode_name") == TRAINING_CAMP and str(getattr(args, "emotes", "off") or "off") != "off":
@@ -4537,6 +4570,8 @@ def run_single_match(
 
     # The same battle goes on after an interruption: keep its log and its counts.
     kept = dict(tally) if tally and "tick" in tally and first.tick >= tally["tick"] else {}
+    if hasattr(session, "resume"):
+        session.resume(kept.get("session"))
     decisions, plays = kept.get("decisions", 0), kept.get("plays", 0)
     confirmed_plays, failed_plays = kept.get("confirmed", 0), kept.get("failed", 0)
     elixir_sum = kept.get("elixir_sum", 0.0)
@@ -4667,6 +4702,8 @@ def run_single_match(
                         continue             # the battle ended during the wait: no tap on the end screen
                     if v4_view is not None:
                         v4_view.update(first_raw)
+            if pace.add(int(first.tick), frame_t):
+                print("[SLOW] MuMu runs slowly on this PC: some cards may be lost. Close other heavy programs.", flush=True)
             me_now = next(p for p in first.players if p.owner == owner)
             if not gs_model:
                 update_view(first_raw)
@@ -4690,6 +4727,8 @@ def run_single_match(
                     session.rich = getattr(probe, "last_rich", None)
                 if hasattr(session, "blocked_cells"):   # GolemSmash builds its own placement mask: give it the cells closed after a failed play
                     session.blocked_cells = tuple(c for c in list(pending_tracker.blocked_cells) if pending_tracker.is_cell_blocked(*c))
+                if hasattr(session, "note_lost"):
+                    session.note_lost(pending_tracker.lost)
                 decision = session.decide(v4_view.apply(first) if v4_view else first, force_act=force_act)
             except Exception as decide_err:
                 msg = f"{type(decide_err).__name__}: {decide_err}"
@@ -4785,6 +4824,8 @@ def run_single_match(
                             guard["in_a_row"] += 1
                             entry["blocked"] = "illegal_tile"
                             record["actions"].append(entry)
+                            if hasattr(session, "note_given"):
+                                session.note_given(action, {"failed": True})
                             _diag(out, f"[GUARD] not played: slot {int(action.hand_slot) + 1} -> tile "
                                        f"({int(col)}, {int(row)}) is far from any legal tile for this card now")
                             if guard["in_a_row"] >= 4:
@@ -4813,6 +4854,8 @@ def run_single_match(
                             execute_tick=int(first.tick) + offs,
                         )
                     entry["touches"] = t_rec
+                    if hasattr(session, "note_given"):
+                        session.note_given(action, t_rec)
                     plays += 1
                     played_in_step += 1
                     if not touch.dry_run and side_check["open"] and not t_rec.get("failed"):
@@ -4837,6 +4880,8 @@ def run_single_match(
                     _diag(out, f"ABILITY used: source {action.source_entity} -> button {ab_slot} "
                                f"({'right' if ab_slot == 1 else 'left'}) tapped at {t_rec.get('ability')} | abilities on board (source:card) {ab_srcs}")
                     entry["touches"] = t_rec
+                    if hasattr(session, "note_given"):
+                        session.note_given(action, t_rec)
                     plays += 1
                     played_in_step += 1
                 record["actions"].append(entry)
@@ -4894,7 +4939,8 @@ def run_single_match(
                     tick=first.tick, decisions=decisions, plays=plays, elixir_sum=elixir_sum,
                     confirmed=confirmed_plays + (0 if sync_confirm else pending_tracker.confirmed_count),
                     failed=failed_plays + (0 if sync_confirm else pending_tracker.expired_count),
-                    touches=kept.get("touches", 0) + len(touch.log) - touches_before)
+                    touches=kept.get("touches", 0) + len(touch.log) - touches_before,
+                    session=session.keep() if hasattr(session, "keep") else None)
             if gs_model and decisions % 10 == 0:
                 # Verify before the next observation. A delayed reply cannot age that frame.
                 elapsed = check_live_status()
@@ -5131,6 +5177,8 @@ def _load_model(checkpoint, device: str):
 
 
 def _load_model_raw(checkpoint, device: str):
+    if not str(device).startswith("cuda"):
+        cpu_threads.pytorch()
     from buttercup_adapter import is_buttercup_checkpoint, load_buttercup_checkpoint
     from cr_rl_adapter import is_cr_rl_checkpoint, load_cr_rl_checkpoint
     from golemsmash_adapter import is_golemsmash_checkpoint, load_golemsmash

@@ -1438,7 +1438,7 @@ class Api:
                 mode = _mode_label(d)
                 rows.append({"won": won, "model": mname, "deck": deck, "cards": cards, "deck_key": deck_key,
                              "mode": mode, "crowns": _my_crowns(d.get("crowns"), d.get("owner"), d),
-                             "plays": f"{d.get('confirmed_plays')}/{d.get('plays')}",
+                             "plays": L.plays_text(d),
                              "elixir": d.get("avg_elixir"),
                              "played": dt.datetime.fromtimestamp(rp.stat().st_mtime).strftime("%Y-%m-%d %H:%M")})
                 if won is not None:
@@ -1781,7 +1781,7 @@ class Api:
                 if isinstance(crowns, list) and len(crowns) == 2:
                     self._crowns = [self._crowns[0] + int(crowns[0]), self._crowns[1] + int(crowns[1])]
                 self._plays += int(res.get("confirmed_plays") or res.get("plays") or 0)
-                self._log(f"Match finished → {status} | plays {res.get('confirmed_plays')}/{res.get('plays')} | "
+                self._log(f"Match finished → {status} | plays {L.plays_text(res)} | "
                           f"avg elixir {res.get('avg_elixir')}", tag)
                 if self._stop_after:
                     self._stop_after = False

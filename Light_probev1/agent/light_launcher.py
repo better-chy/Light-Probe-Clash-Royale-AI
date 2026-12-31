@@ -444,6 +444,13 @@ def _result_files() -> list:
         return []
     return list(RUNS_DIR.glob("*/*/result.json")) + list(RUNS_DIR.glob("*/result.json"))
 
+def plays_text(result: dict) -> str:
+    """Display card plays separately from ability activations."""
+    done, lost = result.get("confirmed_plays"), result.get("failed_plays")
+    total = result.get("plays") if done is None or lost is None else done + lost
+    return f"{done}/{total}"
+
+
 
 def _reader_outdated(port: int) -> bool:
     """True when the cr_reader running on MuMu is not the probe/out/cr_reader shipped with Light."""
@@ -1526,7 +1533,7 @@ class LightLauncherApp(tk.Tk):
                     "won": won,
                     "model": mname,
                     "deck": deck_lbl,
-                    "plays": f"{d.get('confirmed_plays')}/{d.get('plays')}",
+                    "plays": plays_text(d),
                     "elixir": d.get("avg_elixir"),
                     "played": mtime.strftime("%Y-%m-%d %H:%M"),
                 })
@@ -2819,7 +2826,7 @@ class LightLauncherApp(tk.Tk):
                 c_plays = int(res.get("confirmed_plays") or res.get("plays") or 0)
                 self._confirmed_plays += c_plays
                 summary = (
-                    f"{status} | plays {res.get('confirmed_plays')}/{res.get('plays')} | "
+                    f"{status} | plays {plays_text(res)} | "
                     f"avg elixir {res.get('avg_elixir')} | rich {res.get('rich_frames')}/{res.get('total_frames')}"
                 )
                 self._session_history.append({"status": status, "summary": summary})
