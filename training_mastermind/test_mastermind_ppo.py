@@ -240,15 +240,21 @@ class TestPPO(unittest.TestCase):
             compare(report(FURNACE), report(MINER_BALLOON_29))
 
     def test_miner_balloon_config_and_model_prefix(self):
+        from mm_model import read, write
         from mm_train import save_update
 
         path = Path(__file__).parent / "configs/config_mm_miner_balloon_24h.json"
-        cfg = setup(path)
-        self.assertEqual(resolve_deck(cfg), MINER_BALLOON_29)
-        self.assertEqual(cfg["model_prefix"], "mm_miner_balloon")
-        self.assertEqual(cfg["league"]["losses_mix"], 0.0)
+        raw = read(path)
+        for key in ("runs_dir", "mastermind_dir", "crforge_dir"):
+            raw[key] = CFG[key]
         with tempfile.TemporaryDirectory(dir=TEMP) as td:
             root = Path(td)
+            cfg_path = root / "miner_balloon.json"
+            write(cfg_path, raw)
+            cfg = setup(cfg_path)
+            self.assertEqual(resolve_deck(cfg), MINER_BALLOON_29)
+            self.assertEqual(cfg["model_prefix"], "mm_miner_balloon")
+            self.assertEqual(cfg["league"]["losses_mix"], 0.0)
             actor = torch.nn.Linear(2, 1)
             ema = torch.nn.Linear(2, 1)
             critic = torch.nn.Linear(2, 1)
