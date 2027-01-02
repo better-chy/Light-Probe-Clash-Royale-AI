@@ -58,7 +58,7 @@ class Monitor:
                 text=True,
                 timeout=10,
             ).strip()
-            mem, temp = map(int, line.split(","))
+            mem, temp = (int(round(float(x))) for x in line.split(","))
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             self.failures += 1
             self.last_error = str(exc)
